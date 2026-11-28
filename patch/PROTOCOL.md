@@ -2,7 +2,7 @@
 
 ## ビルド
 
-対象は `GPOJ8P` のディスクリビジョン `05` と、入力 `PsoV3.dol` の SHA-1 `e3fba7ff26adf4708a9285ffd8d04bc4a503999b` が一致する構成です。`palette-jp05.s` は追加した PowerPC コードです。Python と `keystone-engine==0.9.2` で組み立てられます。`build_patch.py` は新しい出力先を要求し、入力ファイルを開いたまま読み取り専用で処理します。
+対象はGC日本版Plus `DOL-GPOJ-0-05`、ゲームID `GPOJ8P`、ディスクリビジョン `05` です。`palette-jp05.s` は両構成に共通のPowerPCコードです。Python 3.11以上と `keystone-engine==0.9.2` で組み立てられます。`build_patch.py` は入力を読み取り専用で開き、新しいファイルを出力します。
 
 ```powershell
 python -m pip install keystone-engine==0.9.2
@@ -12,9 +12,17 @@ python patch/build_patch.py dol PsoV3.dol PsoV3-palette.dol
 python patch/build_patch.py ips PsoV3.dol palette-jp05.ips
 ```
 
-`iso` は `PsoV3.dol` の後ろの空き領域を確認し、元と同じ位置に拡張した実行ファイルを書きます。FST のファイルサイズを更新します。`ips` は抽出した `PsoV3.dol` 用です。適用前に上記 SHA-1 を確認してください。技術資料として保存する範囲はこのフォルダ、`profiles/GPOJ05.json`、テーマのHTML・CSS・JavaScriptです。動作用テーマにはユーザー提供の背景画像とFujikkoの白地図も含まれます。
+`check` と `iso` は、ディスクヘッダーとファイルテーブル（FST）を確認し、`PsoV3.dol` のSHA-1で配置方法を選びます。起動用DOLのMD5 `ef763f4d6bd496e803d11b357a7b74e0` は、Dolphin-LNKが下画面に通知する値と同じ方法で計算します。
 
-ビルド後の `PsoV3.dol` の SHA-256 は `4683c80bfa49c4d66d7b3b8b84ac503d7941b2238727ff081cf4e090690d13b6` です。
+- クリーン版はISO全体のSHA-1 `33616332f2be3ef1538fe488f6bcdbd3c368d041` を確認します。元のファイルの直後に拡張できる余地がないため、拡張したDOLを未使用領域の `0x0A102800` に配置し、FSTの開始位置とファイルサイズを更新します。
+- 従来の改造済み版は、元のDOLの直後に拡張分のゼロ埋め領域があることを確認します。拡張したDOLを元の位置に書き、FSTのファイルサイズを更新します。
+
+| 構成 | 入力DOLのSHA-1 | 出力DOLのSHA-256 |
+|---|---|---|
+| クリーン版 | `19db3fc79c31a467c044e8ed6f5681727dbb783b` | `d7b47ac9252cd5c5fceee1390eaecc197941a8302b825cf7f7ad55da7afcccc2` |
+| 従来の改造済み版 | `e3fba7ff26adf4708a9285ffd8d04bc4a503999b` | `4683c80bfa49c4d66d7b3b8b84ac503d7941b2238727ff081cf4e090690d13b6` |
+
+`ips` はどちらの入力DOLからも同一の `palette-jp05.ips` を生成します。IPSを直接適用する場合は、抽出した `PsoV3.dol` のSHA-1を表と照合してください。ディスク内での配置とFSTの更新には `iso` を使います。
 
 ## DOLへの変更
 

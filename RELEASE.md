@@ -1,13 +1,19 @@
-# PSO Plus JP05 EmuLnk 下画面パレット Ver.1.0.1
+# PSO Plus JP05 EmuLnk 下画面パレット Ver.1.0.2
 
 GC版『ファンタシースターオンライン エピソード1＆2 Plus』をDolphin-LNKでプレイしながら、EmuLnkの下画面にマップ、ステータス、武器のお気に入りと10枠のパレットを表示します。パレットには所持品の使用、武器の切り替え、習得済みテクニックの発動を割り当てられます。
 
 ## 対象環境
 
-- Android端末はRetroid Pocket Duo。Ver.1.0のゲーム連携は同端末で確認済みです。Ver.1.0.1の長押しと枠選択はPCのブラウザでタッチ入力を使って確認しました。
-- 使用ソフトはGC日本版Plus `DOL-GPOJ-0-05`、ゲームID `GPOJ8P`、ディスクリビジョン `05` です。
+- 使用ソフトはGC日本版Plus `DOL-GPOJ-0-05`、ゲームID `GPOJ8P`、ディスクリビジョン `05` です。クリーンなディスクイメージと、下表の従来の改造済み構成に対応します。
+- Retroid Pocket Duoで両方の構成を起動し、下画面との連携を確認済みです。両構成に共通のEmuLnkテーマはVer.1.0.1です。
 - 確認に使用した構成はEmuLnk v0.5.10とDolphin-LNK v2603a-lnk3です。下画面をEmuLnkの `Secondary Screen` に設定します。 [EmuLnk v0.5.10](https://github.com/EmuLnk/emulnk/releases/tag/v0.5.10) · [Dolphin-LNK v2603a-lnk3](https://github.com/EmuLnk/dolphin-lnk/releases/tag/v2603a-lnk3)
-- パッチ対象は開発に使用した `PsoV3.dol` のバイト列です。ディスクリビジョンとあわせて、入力DOLのSHA-1が `e3fba7ff26adf4708a9285ffd8d04bc4a503999b` と一致する必要があります。別のパッチ構成や同リビジョンの別の実行ファイルは `check` で照合してください。
+
+| 入力ISO | ISOの対応条件 | 入力 `PsoV3.dol` のSHA-1 |
+|---|---|---|
+| クリーン版 | ISO全体のSHA-1が `33616332f2be3ef1538fe488f6bcdbd3c368d041` | `19db3fc79c31a467c044e8ed6f5681727dbb783b` |
+| 従来の改造済み版 | 右欄のDOLと起動用DOLが一致し、`PsoV3.dol` の直後に拡張に必要なゼロ埋め領域がある | `e3fba7ff26adf4708a9285ffd8d04bc4a503999b` |
+
+起動用DOLのMD5は両構成とも `ef763f4d6bd496e803d11b357a7b74e0` です。ワイド画面化などの別の改造を加えたISOは、ディスクリビジョンが同じ場合でも `check` で対応条件を照合してください。
 
 ## 利用上の注意
 
@@ -17,13 +23,13 @@ GC版『ファンタシースターオンライン エピソード1＆2 Plus』�
 
 ## パッケージの内容
 
-- `patch/palette-jp05.ips` は抽出した `PsoV3.dol` 用の差分パッチです。`palette-jp05.s` はPowerPCソース、`build_patch.py` はパッチとISOの再ビルドに使うスクリプトです。 [パッチ技術資料](patch/PROTOCOL.md)
+- `patch/palette-jp05.ips` は両構成の抽出済み `PsoV3.dol` に共通の差分パッチです。`palette-jp05.s` はPowerPCソース、`build_patch.py` はパッチとISOの再ビルドに使うスクリプトです。 [パッチ技術資料](patch/PROTOCOL.md)
 - `profiles/GPOJ05.json` と `themes/PsoHp/` がEmuLnk用のプロファイルおよびHTML・CSS・JavaScriptソースです。白地図はFujikkoの利用条件に沿って収録しています。 [Fujikkoの白地図](https://www3.big.or.jp/~fujikko/pso/bb/areamap.html)
 - ゲームISOと実行ファイル本体は各自で用意してください。公開版の既定表示は単色背景と共通アイコンです。所持している背景やアイコンを追加する場合は後述のファイル名を使います。
 
 ## ISOの確認と再ビルド
 
-WindowsのPowerShellで、展開したZIPのフォルダを開きます。PythonとKeystoneを用意し、自分のディスクから作成した未圧縮のGameCube ISOを照合してから、別名で出力します。以下の `pso-source.iso` は自分のISOのパスに置き換えてください。
+ZIPを展開し、そのフォルダをWindowsのPowerShellで開きます。Python 3.11以上を用意してください。以下の `pso-source.iso` は、手元のディスクを基にした未圧縮のGameCube ISOのパスに置き換えます。クリーン版と従来の改造済み版で同じコマンドを使います。
 
 ```powershell
 python -m pip install keystone-engine==0.9.2
@@ -31,9 +37,18 @@ python patch/build_patch.py check 'pso-source.iso'
 python patch/build_patch.py iso 'pso-source.iso' 'PSO-Plus-JP05-Palette.iso'
 ```
 
-`check` が成功した場合に `iso` を実行してください。`check` はISO内の `PsoV3.dol` を読み取ります。`iso` は別ファイルを作り、ISO内の `PsoV3.dol` とファイルテーブルのサイズ項目を更新します。前の版で作ったパレット用ISOを使える場合は、そのISOで下の導入手順へ進めます。
+`check` が成功した場合に `iso` を実行してください。`check` は入力の種類、ハッシュ、拡張した実行ファイルの配置先を検証します。`iso` はパッチを適用したコピーを新しいファイル名で出力します。出力先にはISO一枚分の空き容量が必要です。パレット適用済みのISOをお持ちの場合は、そのISOで「Androidへの導入」へ進めます。
 
-抽出済みDOLから作業する場合は `Get-FileHash .\PsoV3.dol -Algorithm SHA1` で照合し、`python patch/build_patch.py dol PsoV3.dol PsoV3-palette.dol` で修正済みDOLを生成します。IPSパッチ自体を再生成する場合は `python patch/build_patch.py ips PsoV3.dol palette-jp05.ips` を使います。修正済みDOLのSHA-256は `4683c80bfa49c4d66d7b3b8b84ac503d7941b2238727ff081cf4e090690d13b6` です。ISOに組み込む場合は、出力DOLをディスク内で `PsoV3.dol` として配置し、ファイルテーブルを更新してください。
+### パッチやDOLだけを再ビルドする場合
+
+抽出した `PsoV3.dol` を `Get-FileHash .\PsoV3.dol -Algorithm SHA1` で照合し、上の表のいずれかと一致したら次のコマンドを実行します。`dol` は修正済みDOLを、`ips` は同梱のIPSと同じ差分パッチを生成します。
+
+```powershell
+python patch/build_patch.py dol PsoV3.dol PsoV3-palette.dol
+python patch/build_patch.py ips PsoV3.dol palette-jp05.ips
+```
+
+同梱IPSを直接適用する場合も、対象のDOLを同じ方法で照合してください。ISOへの組み込みは上の `iso` コマンドが配置とファイルテーブルの更新まで行います。 [出力DOLのSHA-256と配置の詳細](patch/PROTOCOL.md)
 
 ## Androidへの導入
 

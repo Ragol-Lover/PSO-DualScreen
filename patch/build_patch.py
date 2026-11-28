@@ -11,8 +11,20 @@ from keystone import KS_ARCH_PPC, KS_MODE_BIG_ENDIAN, KS_MODE_PPC32, Ks
 
 
 SOURCE = Path(__file__).with_name("palette-jp05.s")
-EXPECTED_DOL_SHA1 = "e3fba7ff26adf4708a9285ffd8d04bc4a503999b"
 DISC_ID = b"GPOJ8P\x00\x05"
+ORIGINAL_ISO_SHA1 = "33616332f2be3ef1538fe488f6bcdbd3c368d041"
+ORIGINAL_DOL_SHA1 = "19db3fc79c31a467c044e8ed6f5681727dbb783b"
+MODIFIED_DOL_SHA1 = "e3fba7ff26adf4708a9285ffd8d04bc4a503999b"
+SUPPORTED_DOLS = {
+    ORIGINAL_DOL_SHA1: "original GPOJ8P Rev 05",
+    MODIFIED_DOL_SHA1: "supported previously modified GPOJ8P Rev 05",
+}
+PATCHED_DOL_SHA1S = {
+    "9b82f2b8d084325c37a8148746af69ae7195a7dc",
+    "d6cb0b589cb26ceccb8a2839349c5b9f102bd711",
+}
+BOOT_DOL_MD5 = "ef763f4d6bd496e803d11b357a7b74e0"
+ORIGINAL_RELOCATION_OFFSET = 0x0A102800
 CODE_ADDRESS = 0x805F4000
 DATA_ADDRESS = 0x805F5000
 DATA_SIZE = 0xF20
@@ -39,9 +51,17 @@ def text_offset(sections, address):
     return next(off + address - addr for off, addr, size in sections[:7] if addr <= address < addr + size)
 
 
+def identify_dol(dol):
+    checksum = hashlib.sha1(dol).hexdigest()
+    if checksum in PATCHED_DOL_SHA1S:
+        raise ValueError(f"PsoV3.dol already contains the palette patch (SHA-1 {checksum})")
+    if checksum not in SUPPORTED_DOLS:
+        raise ValueError(f"unsupported PsoV3.dol SHA-1 {checksum}")
+    return checksum
+
+
 def build(dol):
-    if hashlib.sha1(dol).hexdigest() != EXPECTED_DOL_SHA1:
-        raise ValueError("PsoV3.dol does not match the supported patched Japanese Rev 05 executable")
+    identify_dol(dol)
 
     sections = list(zip(*(struct.unpack_from(">18I", dol, base) for base in (0, 0x48, 0x90))))
     for _, addr, size in sections:
@@ -89,14 +109,22 @@ def write_ips(source, patched, out):
         target.write(data)
 
 
-def disc_entry(source):
+def prepare_disc(source):
+    disc_size = source.seek(0, 2)
+    source.seek(0)
     header = source.read(0x440)
-    if header[:8] != DISC_ID or read_word(header, 0x1C) != 0xC2339F3D:
+    if len(header) != 0x440 or header[:8] != DISC_ID or read_word(header, 0x1C) != 0xC2339F3D:
         raise ValueError("expected an uncompressed GameCube GPOJ8P Rev 05 ISO")
-    fst_offset, fst_size = struct.unpack_from(">II", header, 0x424)
+    boot_offset, fst_offset, fst_size, fst_capacity = struct.unpack_from(">4I", header, 0x420)
+    fst_end = fst_offset + max(fst_size, fst_capacity)
+    if not 0x440 <= boot_offset <= fst_offset - 0x100 or fst_size < 12 or fst_end > disc_size:
+        raise ValueError("invalid GameCube boot DOL or file table location")
+
     source.seek(fst_offset)
     fst = source.read(fst_size)
     count = read_word(fst, 8)
+    if not 1 <= count <= len(fst) // 12:
+        raise ValueError("invalid GameCube file table")
     strings = fst[count * 12:]
     files = []
     for i in range(1, count):
@@ -104,17 +132,54 @@ def disc_entry(source):
         if name_word >> 24:
             continue
         name_offset = name_word & 0xFFFFFF
-        name = strings[name_offset:strings.index(0, name_offset)]
-        files.append((offset, size, name, i))
-    matches = [entry for entry in files if entry[2] == b"PsoV3.dol"]
+        name_end = strings.find(b"\x00", name_offset)
+        if name_end == -1 or offset + size > disc_size:
+            raise ValueError("invalid GameCube file table entry")
+        files.append((offset, size, strings[name_offset:name_end], i))
+    matches = [entry for entry in files if entry[2].lower() == b"psov3.dol"]
     if len(matches) != 1:
         raise ValueError("could not find a unique PsoV3.dol in the disc FST")
     offset, size, _, index = matches[0]
-    next_file = min((start for start, _, _, _ in files if start > offset), default=None)
-    if next_file is None:
-        source.seek(0, 2)
-        next_file = source.tell()
-    return offset, size, next_file - offset, fst_offset + index * 12 + 8
+    source.seek(offset)
+    dol = source.read(size)
+    checksum = identify_dol(dol)
+
+    if checksum == ORIGINAL_DOL_SHA1:
+        source.seek(0)
+        disc_checksum = hashlib.file_digest(source, "sha1").hexdigest()
+        if disc_checksum != ORIGINAL_ISO_SHA1:
+            raise ValueError(f"expected the original ISO SHA-1 {ORIGINAL_ISO_SHA1}, got {disc_checksum}")
+        destination = ORIGINAL_RELOCATION_OFFSET
+    else:
+        destination = offset
+
+    # Match the boot DOL hash reported by Dolphin-LNK to the theme.
+    source.seek(boot_offset)
+    boot_header = source.read(0x100)
+    section_offsets = struct.unpack_from(">18I", boot_header)
+    section_sizes = struct.unpack_from(">18I", boot_header, 0x90)
+    boot_size = max(start + length for start, length in zip(section_offsets, section_sizes))
+    if not 0x100 <= boot_size <= fst_offset - boot_offset:
+        raise ValueError("invalid GameCube boot DOL size")
+    source.seek(boot_offset)
+    boot_checksum = hashlib.md5(source.read(boot_size), usedforsecurity=False).hexdigest()
+    if boot_checksum != BOOT_DOL_MD5:
+        raise ValueError(f"unsupported boot DOL MD5 {boot_checksum}")
+
+    patched = build(dol)
+    end = destination + len(patched)
+    if destination < fst_end or end > disc_size or any(
+        file_size and file_start < end and destination < file_start + file_size
+        for file_start, file_size, _, file_index in files
+        if destination != offset or file_index != index
+    ):
+        raise ValueError("the expanded PsoV3.dol overlaps disc data or extends past the ISO")
+    if destination == offset:
+        source.seek(offset + size)
+        if any(source.read(len(patched) - size)):
+            raise ValueError("the padding after PsoV3.dol is not empty")
+    fst_entry = fst_offset + index * 12 + 4
+    return checksum, patched, destination, fst_entry
 
 
 def patch_disc(input_path, output_path):
@@ -122,14 +187,7 @@ def patch_disc(input_path, output_path):
         raise ValueError("choose a new ISO output path")
     staging = output_path.with_name(output_path.name + ".part")
     with input_path.open("rb") as source:
-        offset, size, capacity, fst_size_offset = disc_entry(source)
-        source.seek(offset)
-        patched = build(source.read(size))
-        if len(patched) > capacity:
-            raise ValueError("PsoV3.dol cannot expand into the next disc file")
-        source.seek(offset + size)
-        if any(source.read(len(patched) - size)):
-            raise ValueError("disc padding is not empty")
+        _, patched, destination, fst_entry = prepare_disc(source)
         source.seek(0)
         try:
             dest = staging.open("xb")
@@ -138,10 +196,10 @@ def patch_disc(input_path, output_path):
         try:
             with dest:
                 shutil.copyfileobj(source, dest, 8 * 1024 * 1024)
-                dest.seek(offset)
+                dest.seek(destination)
                 dest.write(patched)
-                dest.seek(fst_size_offset)
-                dest.write(struct.pack(">I", len(patched)))
+                dest.seek(fst_entry)
+                dest.write(struct.pack(">II", destination, len(patched)))
             staging.rename(output_path)
         except BaseException:
             staging.unlink(missing_ok=True)
@@ -160,12 +218,10 @@ def main():
             if args.output is not None:
                 parser.error("check takes only an input ISO")
             with args.input.open("rb") as source:
-                offset, size, _, _ = disc_entry(source)
-                source.seek(offset)
-                checksum = hashlib.sha1(source.read(size)).hexdigest()
+                checksum, _, destination, _ = prepare_disc(source)
+            print(f"Compatible input: {SUPPORTED_DOLS[checksum]}")
             print(f"PsoV3.dol SHA-1 {checksum}")
-            if checksum != EXPECTED_DOL_SHA1:
-                raise ValueError("this ISO does not contain the supported input PsoV3.dol")
+            print(f"Patched PsoV3.dol ISO offset 0x{destination:08X}")
             return
         if args.output is None:
             parser.error(f"{args.format} requires a new output path")
