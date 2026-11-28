@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PSO サブ画面</title>
+  <link rel="stylesheet" href="status.css">
+  <link rel="stylesheet" href="console.css">
+</head>
+<body>
+  <main data-mode="equip">
+    <div id="palette" class="palette" aria-label="アクションパレット"></div>
+    <p id="action-feedback" role="status" hidden></p>
+    <div class="display">
+      <section id="map-panel" aria-label="現在地マップ">
+        <div class="map-toolbar">
+          <strong id="map-area">現在地</strong>
+          <span id="map-coordinates"></span>
+          <button type="button" id="map-overview" aria-pressed="true" aria-controls="map-canvas" disabled>全体</button>
+        </div>
+        <canvas id="map-canvas" role="img" aria-label="白地図上の現在地と足跡"></canvas>
+        <p id="map-message">現在地のデータを待っています</p>
+      </section>
+      <section id="stats-panel" aria-label="ステータス">
+        <button type="button" id="expand-status" class="panel-tool">ステータスのみ</button>
+        <div class="gauges">
+          <section id="hp" class="gauge" aria-labelledby="hp-heading">
+            <h2 id="hp-heading">HP</h2>
+            <p class="numbers">
+              <span id="current-hp" aria-label="現在HP">—</span>
+              <span class="maximum"><span aria-hidden="true">/</span> <span id="max-hp" aria-label="最大HP">—</span></span>
+            </p>
+            <progress id="hp-bar" value="0" max="1" aria-label="HP残量"></progress>
+          </section>
+          <section id="tp" class="gauge" aria-labelledby="tp-heading">
+            <h2 id="tp-heading">TP</h2>
+            <p class="numbers">
+              <span id="current-tp" aria-label="現在TP">—</span>
+              <span class="maximum"><span aria-hidden="true">/</span> <span id="max-tp" aria-label="最大TP">—</span></span>
+            </p>
+            <progress id="tp-bar" value="0" max="1" aria-label="TP残量"></progress>
+          </section>
+        </div>
+        <dl class="stats summary" aria-label="キャラクター情報">
+          <div><dt>Lv</dt><dd data-stat="level">—</dd></div>
+          <div><dt>EXP</dt><dd data-stat="exp">—</dd></div>
+          <div><dt>メセタ</dt><dd data-stat="meseta">—</dd></div>
+        </dl>
+        <dl class="stats abilities" aria-label="能力値">
+          <div><dt title="攻撃力">ATP</dt><dd data-stat="atp">—</dd></div>
+          <div><dt title="防御力">DFP</dt><dd data-stat="dfp">—</dd></div>
+          <div><dt title="精神力">MST</dt><dd data-stat="mst">—</dd></div>
+          <div><dt title="命中力">ATA</dt><dd data-stat="ata">—</dd></div>
+          <div><dt title="回避力">EVP</dt><dd data-stat="evp">—</dd></div>
+          <div><dt title="運">LCK</dt><dd data-stat="lck">—</dd></div>
+        </dl>
+        <dl class="stats resistances" aria-label="属性耐性">
+          <div><dt title="炎耐性">EFR</dt><dd data-stat="efr">—</dd></div>
+          <div><dt title="氷耐性">EIC</dt><dd data-stat="eic">—</dd></div>
+          <div><dt title="雷耐性">ETH</dt><dd data-stat="eth">—</dd></div>
+          <div><dt title="闇耐性">EDK</dt><dd data-stat="edk">—</dd></div>
+          <div><dt title="光耐性">ELT</dt><dd data-stat="elt">—</dd></div>
+        </dl>
+      </section>
+      <section id="equip-panel" aria-label="武器のお気に入り">
+        <div class="equip-toolbar"><button id="edit-palette" type="button" class="panel-tool">持ち物・登録</button></div>
+        <div id="weapon-favorites" class="weapon-list"></div>
+        <p id="inventory-status">操作パッチの接続を待っています</p>
+      </section>
+    </div>
+    <nav class="view-switch" aria-label="下画面の表示">
+      <button type="button" data-mode="both" aria-controls="map-panel stats-panel" aria-pressed="false">Map &amp; Status</button>
+      <button type="button" data-mode="equip" aria-controls="map-panel equip-panel" aria-pressed="true">Map &amp; Equip</button>
+      <button type="button" data-mode="map" aria-controls="map-panel" aria-pressed="false">Map Only</button>
+    </nav>
+    <p id="status" role="status">EmuLnkからのデータを待っています</p>
+    <p id="diagnostic" hidden></p>
+  </main>
+  <dialog id="palette-editor" aria-labelledby="palette-title">
+    <header><h2 id="palette-title">持ち物・パレット</h2><button id="close-editor" type="button">閉じる</button></header>
+    <div class="editor-controls">
+      <div id="editor-tabs" role="group" aria-label="登録する種類">
+        <button type="button" data-tab="weapon" aria-pressed="true">武器</button>
+        <button type="button" data-tab="item" aria-pressed="false">アイテム</button>
+        <button type="button" data-tab="tech" aria-pressed="false">テクニック</button>
+      </div>
+      <div id="slot-picker">
+        <button id="editor-slot" type="button" aria-expanded="false" aria-controls="editor-slot-list">パレット枠 1 ▾</button>
+      </div>
+      <button id="clear-slot" type="button">枠を空ける</button>
+    </div>
+    <div id="editor-slot-list" role="group" aria-label="パレット枠を選ぶ" hidden></div>
+    <p id="editor-hint"></p>
+    <p id="editor-feedback" role="status" hidden></p>
+    <div id="editor-list"></div>
+  </dialog>
+  <script src="map-atlas.js"></script>
+  <script src="map.js"></script>
+  <script src="palette-catalog.js"></script>
+  <script src="palette.js"></script>
+  <script src="status.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "id": "PsoHp",
+  "type": "theme",
+  "targetProfileId": "GPOJ05",
+  "targetConsole": "GCN",
+  "screenTarget": "secondary",
+  "uses": [
+    "player_slots", "disc_header", "slot_lookup_code",
+    "player_vitals", "player_stats", "attack_atp_min",
+    "player_position", "floor_state", "palette_snapshot"
+  ],
+  "meta": {
+    "name": "PSO ステータス",
+    "author": "PSO HP project",
+    "version": "1.0.1",
+    "description": "白地図、ステータス、武器のお気に入り、アイテムとテクニックのパレット。操作には日本版Plus 1.05用パッチが必要です。"
+  }
+}

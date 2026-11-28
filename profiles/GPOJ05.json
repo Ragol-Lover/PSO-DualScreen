@@ -1,0 +1,84 @@
+{
+  "id": "GPOJ05",
+  "name": "PSO Episode I & II Plus (JP 1.05)",
+  "platform": "GCN",
+  "gameIds": ["GPOJ8P"],
+  "dataPoints": [
+    {
+      "id": "player_slots",
+      "description": "PSO player slot table (12 big-endian pointers)",
+      "type": "bytes",
+      "size": 48,
+      "stable": true,
+      "addresses": { "GPOJ8P": "0x8050F110" }
+    },
+    {
+      "id": "disc_header",
+      "description": "Game ID, disc number and revision in GameCube RAM",
+      "type": "bytes",
+      "size": 8,
+      "stable": true,
+      "addresses": { "GPOJ8P": "0x80000000" }
+    },
+    {
+      "id": "slot_lookup_code",
+      "description": "PSO instructions that read the player slot table",
+      "type": "bytes",
+      "size": 16,
+      "stable": true,
+      "addresses": { "GPOJ8P": "0x801BA714" }
+    },
+    {
+      "id": "player_vitals",
+      "description": "Player 1 HP, TP, combat stats and resistances (0x2B8 through 0x32F)",
+      "type": "bytes",
+      "size": 120,
+      "stable": true,
+      "pointer": { "GPOJ8P": "0x8050F110" },
+      "offset": "0x2B8"
+    },
+    {
+      "id": "player_stats",
+      "description": "Player 1 stat block containing MST, LCK, level, experience and meseta",
+      "type": "bytes",
+      "size": 36,
+      "stable": true,
+      "pointer": { "GPOJ8P": "0x8050F110" },
+      "offsets": ["0x2B0", "0x0"]
+    },
+    {
+      "id": "attack_atp_min",
+      "description": "ATP minimum in the player attack parameters",
+      "type": "bytes",
+      "size": 2,
+      "stable": true,
+      "pointer": { "GPOJ8P": "0x8050F110" },
+      "offsets": ["0x318", "0x0"]
+    },
+    {
+      "id": "player_position",
+      "description": "Player 1 world position vector (X, Y, Z)",
+      "type": "bytes",
+      "size": 12,
+      "stable": true,
+      "pointer": { "GPOJ8P": "0x8050F110" },
+      "offset": "0x38"
+    },
+    {
+      "id": "floor_state",
+      "description": "Current floor index, area ID and scene terrain index",
+      "type": "bytes",
+      "size": 12,
+      "stable": true,
+      "addresses": { "GPOJ8P": "0x805D66B0" }
+    },
+    {
+      "id": "palette_snapshot",
+      "description": "Offline inventory, learned techniques, clock and action result from the JP05 companion patch",
+      "type": "bytes",
+      "size": 2468,
+      "stable": true,
+      "addresses": { "GPOJ8P": "0x805F5000" }
+    }
+  ]
+}
