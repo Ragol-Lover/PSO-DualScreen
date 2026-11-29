@@ -1,5 +1,5 @@
 # PSO Plus JP05 EmuLnk 下画面パレット Ver.1.0.2
-
+![PSO-DualScreen Demo](https://github.com/Ragol-Lover/PSO-DualScreen/blob/main/PSO-DualScreen.gif?raw=true)
 GC版『ファンタシースターオンライン エピソード1＆2 Plus』をDolphin-LNKでプレイしながら、EmuLnkの下画面にマップ、ステータス、武器のお気に入りと10枠のパレットを表示します。パレットには所持品の使用、武器の切り替え、習得済みテクニックの発動を割り当てられます。
 
 ## 対象環境
