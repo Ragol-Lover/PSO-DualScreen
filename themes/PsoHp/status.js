@@ -16,6 +16,7 @@ const locationMap = createPsoMap({
   areaLabel: document.getElementById('map-area'),
   coordinates: document.getElementById('map-coordinates'),
   message: document.getElementById('map-message'),
+  legend: document.getElementById('map-legend'),
   modeButton: document.getElementById('map-overview'),
   readView
 });
@@ -172,8 +173,9 @@ window.updateData = function (base64Data) {
   const trustedDisc = probeHex(values.disc_header, 8) === expectedDiscHeader
     && probeHex(values.slot_lookup_code, 16) === expectedSlotLookup
     && ![1, 2, 3].some(index => slots.getUint32(index * 4));
-  controls.update(values.palette_snapshot, trustedDisc ? slots.getUint32(0) : 0);
-  locationMap.update(values);
+  const player = trustedDisc ? slots.getUint32(0) : 0;
+  const character = controls.update(values.palette_snapshot, player);
+  locationMap.update(values, player, character);
   renderGauge(gauges.hp, hp, maxHp);
   if (validTp) renderGauge(gauges.tp, tp, maxTp);
   else renderGauge(gauges.tp);

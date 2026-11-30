@@ -74,11 +74,19 @@
     },
     {
       "id": "palette_snapshot",
-      "description": "Offline inventory, learned techniques, clock and action result from the JP05 companion patch",
+      "description": "JP05 offline character identity, inventory, learned techniques, traps and action result",
       "type": "bytes",
-      "size": 2468,
+      "size": 2528,
       "stable": true,
       "addresses": { "GPOJ8P": "0x805F5000" }
+    },
+    {
+      "id": "map_snapshot",
+      "description": "JP05 offline floor, active enemy positions and map landmarks",
+      "type": "bytes",
+      "size": 3972,
+      "stable": true,
+      "addresses": { "GPOJ8P": "0x805F6000" }
     }
   ]
 }

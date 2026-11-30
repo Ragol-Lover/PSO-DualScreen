@@ -10,6 +10,11 @@ const psoPaletteTechniques = [
   ['レスタ', 'resta'], ['アンティ', 'anti'], ['リバーサー', 'reverser'], ['メギド', 'megid']
 ];
 
+const psoPaletteTraps = new Map([
+  [0, ['ダメージトラップ', null]], [1, ['フリーズトラップ', 'freeze']],
+  [3, ['コンフューズトラップ', 'confuse']]
+]);
+
 // Item type, group and index for the GC tool palette. Star Atomizer and Trap
 // Vision are valid slots with no dedicated artwork in the supplied pack.
 const psoToolPalette = new Map([
@@ -22,6 +27,7 @@ const psoToolPalette = new Map([
 function isPsoPaletteAction(entry) {
   switch (entry?.kind) {
     case 'tech': return /^(?:[0-9]|1[0-8])$/.test(entry.key);
+    case 'trap': return /^[013]$/.test(entry.key);
     case 'item': return psoToolPalette.has(entry.key);
     case 'weapon':
       // Weapons are the companion's equip action. Wrapped weapons must be opened in PSO.
@@ -32,6 +38,10 @@ function isPsoPaletteAction(entry) {
 
 function psoPaletteIcon(entry) {
   if (entry?.kind === 'tech') return `icons/tech-${psoPaletteTechniques[Number(entry.key)][1]}.png`;
+  if (entry?.kind === 'trap') {
+    const stem = psoPaletteTraps.get(Number(entry.key))?.[1];
+    return stem ? `icons/trap-${stem}.png` : '';
+  }
   const stem = entry?.kind === 'item' ? psoToolPalette.get(entry.key) : null;
   return stem ? `icons/item-${stem}.png` : '';
 }

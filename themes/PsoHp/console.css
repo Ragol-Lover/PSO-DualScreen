@@ -48,6 +48,17 @@ main:is([data-mode="map"], [data-mode="status"]) .display { grid-template-column
 main[data-mode="both"] #map-canvas { min-height: 0; }
 .map-toolbar { flex-wrap: wrap; gap: .25rem .6rem; }
 .map-toolbar strong, #map-coordinates, #map-message { color: var(--cream); }
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .15rem .6rem;
+  color: var(--cream);
+  font-size: clamp(9px, 1.7vw, 14px);
+}
+.map-self { color: #ffd05a; }
+.map-enemy, .map-goal { color: #ff454a; }
+.map-start { color: #57afff; }
+.map-monument { color: #5bed90; }
 main :is(button, select) { color: var(--cream); }
 
 .palette {
@@ -134,6 +145,7 @@ main :is(button, select) { color: var(--cream); }
 }
 
 .palette-slot[data-color="item"] { --accent: #6dfa80; }
+.palette-slot[data-color="trap"] { --accent: #f67f9e; }
 .palette-slot[data-color="weapon"] { --accent: #fda85e; }
 .palette-slot[data-color="empty"] { --accent: #83b6bb; }
 .palette-slot[data-unavailable="true"] .hex { opacity: .53; }
@@ -244,6 +256,15 @@ main #diagnostic { right: var(--page-padding); bottom: 1px; font-size: .6rem; }
 #palette-editor button[aria-pressed="true"] { background: #24728a; }
 #palette-editor button:disabled { opacity: .55; }
 .editor-controls { flex-wrap: wrap; }
+.palette-character-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin: .25rem 0 .5rem;
+  gap: .35rem;
+}
+#palette-character { margin: 0; }
 #editor-hint, #editor-feedback { font-size: .83em; }
 #editor-feedback { color: #c4ffc1; }
 #editor-slot-list {

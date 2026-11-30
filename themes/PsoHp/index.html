@@ -18,7 +18,14 @@
           <span id="map-coordinates"></span>
           <button type="button" id="map-overview" aria-pressed="true" aria-controls="map-canvas" disabled>全体</button>
         </div>
-        <canvas id="map-canvas" role="img" aria-label="白地図上の現在地と足跡"></canvas>
+          <canvas id="map-canvas" role="img" aria-label="現在地、敵、開始地点、ゴール、モニュメントの地図"></canvas>
+          <div id="map-legend" class="map-legend" hidden aria-label="地図の凡例">
+            <span><b class="map-self">●</b> 現在地</span>
+            <span><b class="map-enemy">●</b> 敵</span>
+            <span><b class="map-start">★</b> 開始</span>
+            <span><b class="map-goal">★</b> ゴール</span>
+            <span><b class="map-monument">★</b> モニュメント</span>
+          </div>
         <p id="map-message">現在地のデータを待っています</p>
       </section>
       <section id="stats-panel" aria-label="ステータス">
@@ -78,11 +85,16 @@
   </main>
   <dialog id="palette-editor" aria-labelledby="palette-title">
     <header><h2 id="palette-title">持ち物・パレット</h2><button id="close-editor" type="button">閉じる</button></header>
+    <div class="palette-character-line">
+      <p id="palette-character"></p>
+      <button id="import-palette" type="button" hidden>旧パレットを引き継ぐ</button>
+    </div>
     <div class="editor-controls">
       <div id="editor-tabs" role="group" aria-label="登録する種類">
         <button type="button" data-tab="weapon" aria-pressed="true">武器</button>
         <button type="button" data-tab="item" aria-pressed="false">アイテム</button>
         <button type="button" data-tab="tech" aria-pressed="false">テクニック</button>
+        <button type="button" data-tab="trap" aria-pressed="false" hidden>トラップ</button>
       </div>
       <div id="slot-picker">
         <button id="editor-slot" type="button" aria-expanded="false" aria-controls="editor-slot-list">パレット枠 1 ▾</button>

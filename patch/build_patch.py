@@ -22,16 +22,20 @@ SUPPORTED_DOLS = {
 PATCHED_DOL_SHA1S = {
     "9b82f2b8d084325c37a8148746af69ae7195a7dc",
     "d6cb0b589cb26ceccb8a2839349c5b9f102bd711",
+    "a71979c5fd489bfad9f3978e856063120d36cb01",
+    "28d09ccf556806100b3ef4585e792a2fe4fc2622",
 }
 BOOT_DOL_MD5 = "ef763f4d6bd496e803d11b357a7b74e0"
 ORIGINAL_RELOCATION_OFFSET = 0x0A102800
 CODE_ADDRESS = 0x805F4000
 DATA_ADDRESS = 0x805F5000
 DATA_SIZE = 0xF20
+ARENA_FLOOR = 0x805F7000
 HOOKS = (
     (0x801A3734, 0x80229C50, CODE_ADDRESS),
-    (0x8036F8F0, 0x803709A8, CODE_ADDRESS + 4),
-    (0x8036F92C, 0x803709A8, CODE_ADDRESS + 4),
+    (0x8013B140, 0x8013C914, CODE_ADDRESS + 4),
+    (0x8036F8F0, 0x803709A8, CODE_ADDRESS + 8),
+    (0x8036F92C, 0x803709A8, CODE_ADDRESS + 8),
 )
 
 
@@ -54,7 +58,7 @@ def text_offset(sections, address):
 def identify_dol(dol):
     checksum = hashlib.sha1(dol).hexdigest()
     if checksum in PATCHED_DOL_SHA1S:
-        raise ValueError(f"PsoV3.dol already contains the palette patch (SHA-1 {checksum})")
+        raise ValueError(f"PsoV3.dol already contains the palette patch; use the original input ISO (SHA-1 {checksum})")
     if checksum not in SUPPORTED_DOLS:
         raise ValueError(f"unsupported PsoV3.dol SHA-1 {checksum}")
     return checksum
@@ -65,10 +69,10 @@ def build(dol):
 
     sections = list(zip(*(struct.unpack_from(">18I", dol, base) for base in (0, 0x48, 0x90))))
     for _, addr, size in sections:
-        if size and addr < DATA_ADDRESS + DATA_SIZE and addr + size > CODE_ADDRESS:
+        if size and addr < ARENA_FLOOR and addr + size > CODE_ADDRESS:
             raise ValueError("the new sections overlap a DOL section")
     bss_addr, bss_size = struct.unpack_from(">II", dol, 0xD8)
-    if bss_addr < DATA_ADDRESS + DATA_SIZE and bss_addr + bss_size > CODE_ADDRESS:
+    if bss_addr < ARENA_FLOOR and bss_addr + bss_size > CODE_ADDRESS:
         raise ValueError("the new sections overlap the DOL BSS")
     source = "\n".join(line.partition("#")[0] for line in SOURCE.read_text(encoding="utf-8").splitlines())
     assembler = Ks(KS_ARCH_PPC, KS_MODE_PPC32 | KS_MODE_BIG_ENDIAN)

@@ -1,8 +1,9 @@
 'use strict';
 
 function createPsoPalette(readView) {
-  const storageKey = 'pso-jp05.palette.v1';
-  const snapshotSize = 0x9a4;
+  const legacyStorageKey = 'pso-jp05.palette.v1';
+  const storagePrefix = 'pso-jp05.palette.character.v2.';
+  const snapshotSize = 0x9e0;
   const commandAddress = 0x805f5f00;
   const freshnessLimit = 320;
   const tapLimitMs = 550;
@@ -19,6 +20,8 @@ function createPsoPalette(readView) {
   const slotPickerButton = document.getElementById('editor-slot');
   const slotPickerList = document.getElementById('editor-slot-list');
   const editorHint = document.getElementById('editor-hint');
+  const characterLabel = document.getElementById('palette-character');
+  const importLegacy = document.getElementById('import-palette');
   const editorFeedback = document.getElementById('editor-feedback');
   const clearSlot = document.getElementById('clear-slot');
   const tabs = [...document.querySelectorAll('#editor-tabs button')];
@@ -37,17 +40,46 @@ function createPsoPalette(readView) {
 
   const isEntry = entry => entry && typeof entry.name === 'string' && typeof entry.key === 'string'
     && isPsoPaletteAction(entry);
-  let stored;
-  try { stored = JSON.parse(localStorage.getItem(storageKey)); } catch { /* Session only. */ }
-  const favorites = Array.isArray(stored?.favorites)
-    ? stored.favorites.filter(entry => isEntry(entry) && entry.kind === 'weapon') : [];
-  const palette = Array.from({ length: 10 }, (_, index) => {
-    const entry = stored?.palette?.[index];
-    return isEntry(entry) ? entry : null;
-  });
+  const sessionProfiles = new Map();
+  const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+
+  function readProfile(key) {
+    let saved;
+    try { if (key) saved = JSON.parse(localStorage.getItem(key)); } catch { /* Session only. */ }
+    return {
+      favorites: Array.isArray(saved?.favorites)
+        ? saved.favorites.filter(entry => isEntry(entry) && entry.kind === 'weapon') : [],
+      palette: Array.from({ length: 10 }, (_, index) => {
+        const entry = saved?.palette?.[index];
+        return isEntry(entry) ? entry : null;
+      }),
+      imported: saved?.imported === true
+    };
+  }
+
+  const legacy = readProfile(legacyStorageKey);
+  const hasLegacy = legacy.favorites.length > 0 || legacy.palette.some(Boolean);
+  let character = null;
+  let profile = readProfile('');
+  let { favorites, palette } = profile;
+
+  function setCharacter(next) {
+    if (next?.key === character?.key) return;
+    stopSlotPress();
+    pending = null;
+    nextSendAt = 0;
+    if (editor.open) editor.close();
+    notify('');
+    character = next;
+    const key = next ? storagePrefix + next.key : '';
+    profile = sessionProfiles.get(key) || readProfile(key);
+    if (next) sessionProfiles.set(key, profile);
+    ({ favorites, palette } = profile);
+  }
 
   function save() {
-    try { localStorage.setItem(storageKey, JSON.stringify({ favorites, palette })); }
+    if (!character) return;
+    try { localStorage.setItem(storagePrefix + character.key, JSON.stringify(profile)); }
     catch { notify('この端末では登録をセッション内に保持します'); }
   }
 
@@ -63,13 +95,22 @@ function createPsoPalette(readView) {
 
   function unpack(encoded) {
     const data = readView(encoded, snapshotSize);
-    if (!data || data.getUint32(0) !== 0x50534f31) return null;
+    if (!data || data.getUint32(0) !== 0x50534f32) return null;
     patchSeen = true;
     const mark = data.getUint32(4);
     const player = data.getUint32(8);
     const count = data.getUint32(12);
-    if (!mark || mark !== data.getUint32(0x9a0) || !player || count > 30) return null;
+    if (!mark || mark !== data.getUint32(0x9dc) || !player || count > 30) return null;
     if (mark === snapshot?.mark && player === snapshot.player) return snapshot;
+    const slot = data.getUint32(0x9b8);
+    const classId = data.getUint8(0x9d4);
+    const android = (data.getUint32(0x9bc) & 0x10) !== 0;
+    const nameBytes = new Uint8Array(data.buffer, data.byteOffset + 0x9c0, 16);
+    const endName = nameBytes.indexOf(0);
+    const rawName = nameBytes.subarray(0, endName < 0 ? 16 : endName);
+    const name = decoder.decode(rawName).replace(/[\x00-\x1f\ufffd]/g, '').trim();
+    if (slot > 7 || classId > 11 || !rawName.length) return null;
+    const identity = { key: `${slot}.${classId}.${hex(rawName)}`, name: name || 'キャラクター', slot, android };
     const rows = [];
     for (let index = 0; index < count; index++) {
       const base = 0x40 + index * 80;
@@ -77,7 +118,6 @@ function createPsoPalette(readView) {
       const kind = code >>> 24;
       const data1 = new Uint8Array(data.buffer, data.byteOffset + base + 8, 12);
       const data2 = new Uint8Array(data.buffer, data.byteOffset + base + 24, 4);
-      const hex = bytes => Array.from(bytes, x => x.toString(16).padStart(2, '0')).join('');
       const key = kind === 0 ? hex(data1) + hex(data2) : hex(data1.slice(0, 3))
         + (data1[1] === 2 ? hex(data1.slice(4, 5)) : '');
       const nameBytes = new Uint8Array(data.buffer, data.byteOffset + base + 30, 50);
@@ -87,21 +127,25 @@ function createPsoPalette(readView) {
         id: data.getUint32(base + 20), qty: data.getUint8(base + 28),
         equipped: (data.getUint32(base + 4) & 8) !== 0, name: name || `アイテム ${key.slice(0, 6)}` });
     }
-    const learned = psoPaletteTechniques.flatMap(([name], id) => {
+    const learned = android ? [] : psoPaletteTechniques.flatMap(([name], id) => {
       const level = data.getUint8(0x20 + id);
       return level < 30 ? [{ kind: 'tech', id, key: String(id), name, level: level + 1 }] : [];
     });
-    return { mark, player, rows: rows.filter(isPsoPaletteAction), learned, permitted: data.getUint32(24) === 1,
+    const traps = android ? Array.from(psoPaletteTraps, ([id, [name]]) => {
+      const qty = data.getUint8(0x9d0 + id);
+      return { kind: 'trap', id, key: String(id), name, qty: qty <= 20 ? qty : 0 };
+    }) : [];
+    return { mark, player, identity, rows: rows.filter(isPsoPaletteAction), learned, traps, permitted: data.getUint32(24) === 1,
       ack: data.getUint32(16), result: data.getUint32(20) };
   }
 
   function live() {
-    return snapshot && performance.now() - receivedAt < freshnessLimit;
+    return snapshot && character && performance.now() - receivedAt < freshnessLimit;
   }
 
   function resolve(entry) {
     if (!entry || !live()) return null;
-    const matches = (entry.kind === 'tech' ? snapshot.learned : snapshot.rows)
+    const matches = (entry.kind === 'tech' ? snapshot.learned : entry.kind === 'trap' ? snapshot.traps : snapshot.rows)
       .filter(row => row.kind === entry.kind && row.key === entry.key);
     return matches.find(row => row.id === entry.id) || matches.find(row => row.equipped) || matches[0] || null;
   }
@@ -113,13 +157,17 @@ function createPsoPalette(readView) {
       return;
     }
     if (pending || performance.now() < nextSendAt) return;
+    if (row.kind === 'trap' && !row.qty) {
+      notify(`${row.name} の残数がありません`);
+      return;
+    }
     if (row.equipped && row.kind === 'weapon') {
       notify(`${row.name} は装備中です`);
       return;
     }
     sequence = ((sequence || snapshot.ack || snapshot.mark) + 1) >>> 0 || 1;
     if (sequence === snapshot.ack) sequence = (sequence + 1) >>> 0 || 1;
-    const words = [0, { item: 1, weapon: 2, tech: 3 }[row.kind], row.id,
+    const words = [0, { item: 1, weapon: 2, tech: 3, trap: 4 }[row.kind], row.id,
       snapshot.mark, snapshot.player, row.code || 0];
     try {
       nextSendAt = performance.now() + 280; // At most 28 of EmuLnk's 30 bridge writes per second.
@@ -135,6 +183,7 @@ function createPsoPalette(readView) {
   function act(index) {
     const entry = palette[index];
     if (!entry) {
+      if (!character) return notify('キャラクターの接続を待っています');
       openEditor(index, 'item');
       return;
     }
@@ -253,14 +302,14 @@ function createPsoPalette(readView) {
       const row = resolve(entry);
       const color = entry?.kind || 'empty';
       const label = `${keyName(index)} ${entry?.name || '未登録'}`;
-      const glyph = color === 'weapon' ? '⚔' : color === 'item' ? '⬡' : '+';
+      const glyph = { weapon: '⚔', item: '⬡', trap: '◆' }[color] || '+';
       const artwork = psoPaletteIcon(entry);
-      const quantity = row?.kind === 'item' ? String(row.qty) : '';
+      const quantity = row?.kind === 'item' || row?.kind === 'trap' ? String(row.qty) : '';
       if (button.title !== label) {
         button.title = label;
         button.setAttribute('aria-label', label);
       }
-      const unavailable = String(Boolean(entry && (!row || !snapshot?.permitted)));
+      const unavailable = String(Boolean(entry && (!row || !snapshot?.permitted || (row.kind === 'trap' && !row.qty))));
       if (button.dataset.color !== color) button.dataset.color = color;
       if (button.dataset.unavailable !== unavailable) button.dataset.unavailable = unavailable;
       if ((icon.getAttribute('src') || '') !== artwork) {
@@ -300,6 +349,11 @@ function createPsoPalette(readView) {
   }
 
   function renderEditor() {
+    characterLabel.textContent = character ? `${character.name} · セーブ枠 ${character.slot + 1}` : 'キャラクターを確認中';
+    importLegacy.hidden = !character || !hasLegacy || profile.imported;
+    const availableTab = tab => tab === 'tech' ? !character?.android : tab === 'trap' ? character?.android : true;
+    if (!availableTab(selectedTab)) selectedTab = 'item';
+    tabs.forEach(button => { button.hidden = !availableTab(button.dataset.tab); });
     const index = editorIndex;
     const entry = palette[index];
     const pickerLabel = `パレット枠 ${keyName(index)} ▾`;
@@ -310,7 +364,7 @@ function createPsoPalette(readView) {
       const selected = String(slotIndex === index);
       if (option.getAttribute('aria-pressed') !== selected) option.setAttribute('aria-pressed', selected);
     });
-    const rows = live() ? (selectedTab === 'tech' ? snapshot.learned
+    const rows = live() ? (selectedTab === 'tech' ? snapshot.learned : selectedTab === 'trap' ? snapshot.traps
       : snapshot.rows.filter(row => row.kind === selectedTab)) : [];
     const key = JSON.stringify([selectedTab, index, entry, rows, favorites, snapshot?.permitted]);
     if (key === renderedEditor) return;
@@ -322,7 +376,7 @@ function createPsoPalette(readView) {
       const node = document.createElement('div');
       const label = document.createElement('span');
       node.className = 'editor-row';
-      label.textContent = row.name + (row.kind === 'tech' ? ` Lv.${row.level}` : row.qty > 1 ? ` ×${row.qty}` : '')
+      label.textContent = row.name + (row.kind === 'tech' ? ` Lv.${row.level}` : row.qty > 1 || row.kind === 'trap' ? ` ×${row.qty}` : '')
         + (row.equipped ? ' · 装備中' : '');
       const entryLabel = document.createElement('div');
       entryLabel.className = 'editor-entry';
@@ -337,8 +391,8 @@ function createPsoPalette(readView) {
       }
       entryLabel.append(label);
       node.append(entryLabel);
-      const action = makeButton({ item: '使う', weapon: '装備', tech: '発動' }[row.kind], () => send(resolve(row)));
-      action.disabled = !snapshot.permitted || Boolean(row.equipped);
+      const action = makeButton({ item: '使う', weapon: '装備', tech: '発動', trap: '設置' }[row.kind], () => send(resolve(row)));
+      action.disabled = !snapshot.permitted || Boolean(row.equipped) || (row.kind === 'trap' && !row.qty);
       const actions = document.createElement('div');
       actions.className = 'editor-actions';
       const assigned = entry?.kind === row.kind && entry.key === row.key;
@@ -411,6 +465,19 @@ function createPsoPalette(readView) {
     slotPickerButton.focus();
   });
   clearSlot.addEventListener('click', () => clearPaletteSlot(editorIndex));
+  importLegacy.addEventListener('click', () => {
+    if (!live() || profile.imported || !hasLegacy) return;
+    legacy.palette.forEach((entry, index) => {
+      if (!palette[index] && entry && (entry.kind !== 'tech' || resolve(entry))) palette[index] = { ...entry };
+    });
+    for (const entry of legacy.favorites) {
+      if (!favorites.some(row => row.key === entry.key)) favorites.push({ ...entry });
+    }
+    profile.imported = true;
+    save();
+    notify('このキャラクターの空き枠に旧パレットを引き継ぎました');
+    render();
+  });
   window.addEventListener('blur', stopSlotPress);
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopSlotPress(); });
   tabs.forEach(button => button.addEventListener('click', () => {
@@ -425,26 +492,31 @@ function createPsoPalette(readView) {
 
   function update(encoded, expectedPlayer) {
     if (!expectedPlayer) {
+      const disconnected = Boolean(pending);
       snapshot = null;
-      if (pending) notify('接続が切れました。ゲーム内の結果を確認してください');
-      pending = null;
+      setCharacter(null);
+      if (disconnected) notify('接続が切れました。ゲーム内の結果を確認してください');
     } else {
       const next = unpack(encoded);
       if (next?.player === expectedPlayer) {
+        setCharacter(next.identity);
         if (next.mark !== snapshot?.mark) receivedAt = performance.now();
         snapshot = next;
         if (pending && snapshot.player !== pending.player) {
           pending = null;
         } else if (pending && snapshot.ack === pending.sequence) {
-          const messages = { 1: '操作を受け付けました', 2: '今は実行できません', 3: '状態が変わったため実行できません', 4: '対象のアイテムが見つかりません' };
+          const messages = { 1: '操作を受け付けました', 2: '今は実行できません', 3: '状態が変わったため実行できません',
+            4: '対象のアイテムが見つかりません', 5: '対象がいません。対象に向き、範囲内で発動してください' };
           notify(`${pending.name} · ${messages[snapshot.result] || '結果不明'}`);
           pending = null;
         }
       } else if (snapshot?.player !== expectedPlayer) {
         snapshot = null;
+        setCharacter(null);
       }
     }
     render();
+    return character?.key;
   }
 
   setInterval(() => {

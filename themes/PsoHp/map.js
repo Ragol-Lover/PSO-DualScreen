@@ -6,6 +6,30 @@ const psoAreaNames = [
   'ガル・グリフォン', 'オルガ・フロウ', 'バルバレイ', 'ゴル・ドラゴン', '海岸 夜', '制御塔'
 ];
 
+const psoMapColors = { player: '#ffd05a', enemy: '#ff454a', 1: '#57afff', 2: '#ff454a', 3: '#5bed90' };
+
+function readPsoMapOverlay(data, player, floor, area, terrain) {
+  const mark = data?.getUint32(0);
+  if (!player || !mark || mark !== data.getUint32(0xf80) || data.getUint32(4) !== player ||
+      data.getInt32(8) !== floor || data.getInt32(12) !== area || data.getInt32(16) !== terrain) return null;
+  const count = data.getUint16(20);
+  const landmarkCount = data.getUint16(22);
+  if (count > 396 || landmarkCount > 64) return null;
+  const points = [];
+  function add(offset, kind) {
+    const x = data.getFloat32(offset);
+    const z = data.getFloat32(offset + 4);
+    if (Math.abs(x) < 100000 && Math.abs(z) < 100000) points.push({ x, z, kind });
+  }
+  for (let index = 0; index < count; index++) add(0x20 + index * 8, 'enemy');
+  for (let index = 0; index < landmarkCount; index++) {
+    const offset = 0xc80 + index * 12;
+    const kind = data.getUint32(offset + 8);
+    if (kind >= 1 && kind <= 3) add(offset, kind);
+  }
+  return points;
+}
+
 function projectPsoPosition(position, projection) {
   const [scaleX, scaleZ, originX, originY] = projection;
   return { x: position.x * scaleX + originX, y: position.z * scaleZ + originY };
@@ -20,7 +44,7 @@ function mapAxisOffset(viewSize, imageSize, focus) {
   return Math.min(0, Math.max(viewSize - imageSize, viewSize / 2 - focus));
 }
 
-function drawPsoTrack(context, position, trail, toScreen, color) {
+function drawPsoTrack(context, position, trail, toScreen, color, markers = []) {
   context.beginPath();
   for (const point of trail) {
     const { x, y } = toScreen(point);
@@ -33,11 +57,33 @@ function drawPsoTrack(context, position, trail, toScreen, color) {
   context.lineCap = 'round';
   context.stroke();
 
+  for (const marker of markers) {
+    const { x, y } = toScreen(marker);
+    context.beginPath();
+    if (marker.kind === 'enemy') context.arc(x, y, 3.4, 0, 2 * Math.PI);
+    else {
+      for (let tip = 0; tip < 10; tip++) {
+        const angle = tip * Math.PI / 5 - Math.PI / 2;
+        const radius = tip % 2 ? 3.2 : 7;
+        const px = x + Math.cos(angle) * radius;
+        const py = y + Math.sin(angle) * radius;
+        if (tip === 0) context.moveTo(px, py);
+        else context.lineTo(px, py);
+      }
+      context.closePath();
+    }
+    context.fillStyle = psoMapColors[marker.kind];
+    context.fill();
+    context.strokeStyle = '#211d26';
+    context.lineWidth = 1;
+    context.stroke();
+  }
+
   if (!position) return;
   const { x, y } = toScreen(position);
   context.beginPath();
   context.arc(x, y, 5, 0, 2 * Math.PI);
-  context.fillStyle = '#f05545';
+  context.fillStyle = psoMapColors.player;
   context.fill();
   context.strokeStyle = '#211d26';
   context.lineWidth = 2;
@@ -67,7 +113,7 @@ function preparePsoMapImage(image) {
   }
 }
 
-function drawPsoMap(canvas, width, height, position, image, projection, trail, overview) {
+function drawPsoMap(canvas, width, height, position, image, projection, trail, overview, markers) {
   const context = canvas.getContext('2d');
   if (!context || width < 1 || height < 1) return;
   const density = Math.min(2, window.devicePixelRatio || 1);
@@ -80,12 +126,22 @@ function drawPsoMap(canvas, width, height, position, image, projection, trail, o
   if (!position) return;
 
   if (!image) {
-    const scale = Math.min(width / 760, height / 760);
+    let center = position;
+    let scale = Math.min(width / 760, height / 760);
+    if (overview && markers?.length) {
+      const points = [position, ...trail, ...markers];
+      const minX = Math.min(...points.map(point => point.x));
+      const maxX = Math.max(...points.map(point => point.x));
+      const minZ = Math.min(...points.map(point => point.z));
+      const maxZ = Math.max(...points.map(point => point.z));
+      center = { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 };
+      scale = Math.min(width / Math.max(200, maxX - minX + 100), height / Math.max(200, maxZ - minZ + 100));
+    }
     const toScreen = point => ({
-      x: (point.x - position.x) * scale + width / 2,
-      y: (point.z - position.z) * scale + height / 2
+      x: (point.x - center.x) * scale + width / 2,
+      y: (point.z - center.z) * scale + height / 2
     });
-    drawPsoTrack(context, position, trail, toScreen, '#9bdaca');
+    drawPsoTrack(context, position, trail, toScreen, '#9bdaca', markers);
     return;
   }
 
@@ -107,14 +163,15 @@ function drawPsoMap(canvas, width, height, position, image, projection, trail, o
   context.rect(left, top, imageWidth, imageHeight);
   context.clip();
   context.drawImage(transparentMapImages.get(image) || image, left, top, imageWidth, imageHeight);
-  drawPsoTrack(context, markerOnMap ? position : null, trail, toScreen, '#086d68');
+  drawPsoTrack(context, markerOnMap ? position : null, trail, toScreen, '#086d68', markers);
   context.restore();
 }
 
-function createPsoMap({ canvas, areaLabel, coordinates, message, modeButton, readView }) {
+function createPsoMap({ canvas, areaLabel, coordinates, message, legend, modeButton, readView }) {
   const trail = [];
   let previousArea;
   let position = null;
+  let markers = null;
   let entry;
   let image = null;
   let pendingImage = null;
@@ -127,18 +184,19 @@ function createPsoMap({ canvas, areaLabel, coordinates, message, modeButton, rea
     requestAnimationFrame(() => {
       drawPending = false;
       const { width, height } = canvas.getBoundingClientRect();
-      drawPsoMap(canvas, width, height, position, image, entry?.projection, trail, overview);
+      drawPsoMap(canvas, width, height, position, image, entry?.projection, trail, overview, markers || []);
     });
   }
 
   function updateMessage() {
     if (!position) message.textContent = '現在地のデータを待っています';
-    else if (!entry) message.textContent = 'この地形の白地図はありません · 足跡を表示中';
+    else if (!entry) message.textContent = '白地図なし · ゲーム内の座標を表示中';
     else if (!image) message.textContent = pendingImage ? '白地図を読み込み中' : '白地図を読み込めません';
     else if (!isOnMap(projectPsoPosition(position, entry.projection), image)) {
       message.textContent = '白地図の範囲外 · 地図提供 Fujikko';
-    } else message.textContent = '● 現在地 · 足跡 · 地図提供 Fujikko';
-    modeButton.disabled = !position || !image;
+    } else message.textContent = '地図提供 Fujikko';
+    legend.hidden = !position || !markers;
+    modeButton.disabled = !position || (!image && !markers?.length);
   }
 
   function selectImage(nextEntry) {
@@ -173,7 +231,7 @@ function createPsoMap({ canvas, areaLabel, coordinates, message, modeButton, rea
   });
   new ResizeObserver(redraw).observe(canvas);
 
-  function update(values) {
+  function update(values, player, character) {
     const pose = readView(values?.player_position, 12);
     const floor = readView(values?.floor_state, 12);
     const x = pose?.getFloat32(0);
@@ -184,6 +242,9 @@ function createPsoMap({ canvas, areaLabel, coordinates, message, modeButton, rea
     if (!psoAreaNames[area] || floorIndex < 0 || floorIndex >= 18 ||
         !Number.isFinite(x) || !Number.isFinite(z) || Math.abs(x) >= 100000 || Math.abs(z) >= 100000) {
       position = null;
+      markers = null;
+      previousArea = undefined;
+      trail.length = 0;
       areaLabel.textContent = '現在地';
       coordinates.textContent = '';
       updateMessage();
@@ -192,7 +253,7 @@ function createPsoMap({ canvas, areaLabel, coordinates, message, modeButton, rea
     }
 
     const mapKey = `${area}:${terrain}`;
-    const areaKey = `${floorIndex}:${mapKey}`;
+    const areaKey = `${character || player}:${floorIndex}:${mapKey}`;
     if (areaKey !== previousArea) {
       trail.length = 0;
       previousArea = areaKey;
@@ -205,6 +266,7 @@ function createPsoMap({ canvas, areaLabel, coordinates, message, modeButton, rea
     }
 
     position = { x, z };
+    markers = readPsoMapOverlay(readView(values?.map_snapshot, 0xf84), player, floorIndex, area, terrain);
     selectImage(psoMapAtlas[mapKey]);
     areaLabel.textContent = psoAreaNames[area];
     coordinates.textContent = `X ${Math.round(x)} · Z ${Math.round(z)}`;
