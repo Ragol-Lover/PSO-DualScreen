@@ -1,71 +1,108 @@
-# PSO Plus JP05 EmuLnk 下画面パレット Ver.1.1.0
-![PSO-DualScreen Demo](https://github.com/Ragol-Lover/PSO-DualScreen/blob/main/PSO-DualScreen.gif?raw=true)
-GC版『ファンタシースターオンライン エピソード1＆2 Plus』をDolphin-LNKでプレイしながら、EmuLnkの下画面にマップ、ステータス、武器のお気に入りと10枠のパレットを表示します。パレットには所持品の使用、武器の切り替え、習得済みテクニックの発動、アンドロイドのトラップ設置を割り当てられます。
+# PSOのマップ・ステータス・パレットをEmuLnkに表示する
 
-## 対象環境
+## Ver.1.2.0 をAndroidで使う
 
-- 使用ソフトはGC日本版Plus `DOL-GPOJ-0-05`、ゲームID `GPOJ8P`、ディスクリビジョン `05` です。クリーンなディスクイメージと、下表の従来の改造済み構成に対応します。
-- Retroid Pocket Duoでは、前の配布版Ver.1.0.2で両方の構成を確認済みです。Ver.1.1.0の新機能については実機確認前です。
-- 実機で使用した構成はEmuLnk v0.5.10とDolphin-LNK v2603a-lnk3です。下画面をEmuLnkの `Secondary Screen` に設定します。 [EmuLnk v0.5.10](https://github.com/EmuLnk/emulnk/releases/tag/v0.5.10) · [Dolphin-LNK v2603a-lnk3](https://github.com/EmuLnk/dolphin-lnk/releases/tag/v2603a-lnk3)
+対応するVer.1.2.0のISOをDolphin-LNKで起動し、`PSO-HP-Android-v1.2.0.zip` の `profiles` と `themes` を端末に入れます。**Utility** でドロップ検索、討伐対象の設定、マテリアル使用数、持ち物の空き枠を確認できます。地面のレアは地図上に赤箱画像で表示されます。 [使い方・導入・再ビルド手順](RELEASE.md)
 
-| 入力ISO | ISOの対応条件 | 入力 `PsoV3.dol` のSHA-1 |
-|---|---|---|
-| クリーン版 | ISO全体のSHA-1が `33616332f2be3ef1538fe488f6bcdbd3c368d041` | `19db3fc79c31a467c044e8ed6f5681727dbb783b` |
-| 従来の改造済み版 | 右欄のDOLと起動用DOLが一致し、`PsoV3.dol` の直後に拡張に必要なゼロ埋め領域がある | `e3fba7ff26adf4708a9285ffd8d04bc4a503999b` |
+## Ver.1.1.1 をAndroidで使う
 
-起動用DOLのMD5は両構成とも `ef763f4d6bd496e803d11b357a7b74e0` です。ワイド画面化などの別の改造を加えたISOは、ディスクリビジョンが同じ場合でも `check` で対応条件を照合してください。
+クリーン版と従来の改造済み版どちらのVer.1.1.0 ISOでも使えます。端末の `profiles` と `themes` を共通の `PSO-HP-Android-v1.1.1.zip` で上書きし、EmuLnkを再起動します。 [導入・再ビルド手順](RELEASE.md)
 
-## 利用上の注意
+## Ver.1.0.1 をAndroidで使う
 
-利用・改造は自己責任で行ってください。本パッケージの利用により生じた損害等について、開発者は一切の責任を負いません。
+既存の環境から更新する場合は、下の手順1でZIPを更新します。動作確認済みの修正済みISOを引き続き使用できます。
 
-パッチの変更箇所は `PsoV3.dol` の実行コードと連携用メモリです。アイテム使用、武器装備、テクニックの実行、トラップ設置、セーブデータやアイテム定義の管理はPSOの通常処理に委ねます。実行コードの改変や外部アプリからの操作がチートとみなされる場合があります。**オフライン1人プレイでの利用を推奨します。**
+1. `PSO-HP-Android.zip` を展開し、`profiles` と `themes` を端末の `Documents/EmuLink/` に上書きします。既存の下画面を終了し、EmuLnkを再起動します。
+2. Dolphin-LNKで前回作成したパレット用の修正済みISOを起動します。オフライン1人プレイに入り、EmuLnkの `PSO ステータス` を下画面に表示します。パッチ適用前のステートセーブは実行コードも当時の状態に戻すため、初回は通常のゲーム内セーブから再開します。
+3. `Map & Equip` で `持ち物・登録` を開きます。`武器` タブで `☆` を押すと右側の武器欄に入り、名前のタップで装備できます。装備中の武器には印がつきます。
+4. 上の空きパレット枠をタップするか、`持ち物・登録` を開いて枠を選びます。所持している開封済みの武器、GC版のパレット対象の消費アイテム、習得済みテクニックが登録候補に表示されます。枠は `1`～`9` と `0` です。登録後は上段の枠をタップして使います。登録画面からも使用・装備・発動できます。下画面の登録内容は端末のWebViewに保存します。
+5. `Map & Status` と `Map Only` でもパレットが使えます。ステータスだけを表示する場合は `Map & Status` を開いて `ステータスのみ` を押します。
+6. 登録済みの枠を3秒間長押しすると、その枠の登録を解除できます。登録画面の `パレット枠` からも全10枠を選び、`枠を空ける` で解除できます。
 
-## パッケージの内容
+修正済みISOの作成方法、対象のハッシュ、変更箇所は [パッチ技術資料](patch/PROTOCOL.md) にあります。下画面のソースは `themes/PsoHp/` にHTML・CSS・JavaScriptとして保存しています。背景は提供された `PSO.png` です。
 
-- `patch/palette-jp05.ips` は両構成の抽出済み `PsoV3.dol` に共通の差分パッチです。`palette-jp05.s` はPowerPCソース、`build_patch.py` はパッチとISOの再ビルドに使うスクリプトです。 [パッチ技術資料](patch/PROTOCOL.md)
-- `profiles/GPOJ05.json` と `themes/PsoHp/` がEmuLnk用のプロファイルおよびHTML・CSS・JavaScriptソースです。白地図はFujikkoの利用条件に沿って収録しています。 [Fujikkoの白地図](https://www3.big.or.jp/~fujikko/pso/bb/areamap.html)
-- ゲームISOと実行ファイル本体は各自で用意してください。公開版の既定表示は単色背景と共通アイコンです。所持している背景やアイコンを追加する場合は後述のファイル名を使います。
+提供された `resized` からテクニック19種と消費アイテム11種のアイコンを収録しています。武器、スターアトマイザー、トラップビジョンには共通の記号を使います。対応付けは [パレットの対象とアイコン](themes/PsoHp/palette-catalog.js) にあります。
 
-## ISOの確認と再ビルド
+Windows版Dolphinのオフライン1人プレイで、日本語の持ち物一覧と武器の切り替えを確認しました。森1でシフタを発動するとTPが減り、フルイドでTPと持ち物の個数が更新されました。Ver.0.7のAndroid動作はユーザー確認済みです。Ver.1.0のアイコン表示、登録対象の絞り込み、登録の引き継ぎはブラウザで確認しました。
 
-ZIPを展開し、そのフォルダをWindowsのPowerShellで開きます。Python 3.11以上を用意してください。以下の `pso-source.iso` は、手元のディスクを基にした未圧縮のGameCube ISOのパスに置き換えます。クリーン版と従来の改造済み版で同じコマンドを使います。
+旧配布版Ver.1.0.2のクリーン版と従来の改造済み版は、両構成のパレット適用済みISOをRetroid Pocket Duoで確認済みです。
 
-```powershell
-python -m pip install keystone-engine==0.9.2
-python patch/build_patch.py check 'pso-source.iso'
-python patch/build_patch.py iso 'pso-source.iso' 'PSO-Plus-JP05-Palette-v1.1.0.iso'
-```
+## HP・TPとマップの調査記録
 
-`check` が成功した場合に `iso` を実行してください。`check` は入力の種類、ハッシュ、拡張した実行ファイルの配置先を検証します。`iso` はパッチを適用したコピーを新しいファイル名で出力します。出力先にはISO一枚分の空き容量が必要です。以前のパレットから更新する場合は、パレットを適用する前のISOからVer.1.1.0を作成します。
+対象はGC日本版 Plus 1.05（`DOL-GPOJ-0-05`、ゲームID `GPOJ8P`）のオフライン1人プレイです。Androidの上画面でPSOを動かし、下画面は `マップのみ`、`ステータスのみ`、`同時表示` から選べます。ステータスにはHP・TP、Lv・累積EXP・メセタ、ATP・DFP・MST・ATA・EVP・LCK、5属性の耐性が表示されます。
 
-### パッチやDOLだけを再ビルドする場合
+## 1. PCで現在HPを探す
 
-抽出した `PsoV3.dol` を `Get-FileHash .\PsoV3.dol -Algorithm SHA1` で照合し、上の表のいずれかと一致したら次のコマンドを実行します。`dol` は修正済みDOLを、`ips` は同梱のIPSと同じ差分パッチを生成します。
+1. Windows版Dolphinで `PHANTASY STAR ONLINE EPISODE I&II Plus.iso` を起動し、オフライン1人プレイでパイオニア2に入ります。現時点のHPを読めるようにしてから Dolphin Memory Engine（DME）を起動します。自動接続しない場合は `Hook` を押します。 [Dolphin](https://dolphin-emu.org/download/) · [DMEのWindows版](https://github.com/aldelaro5/dolphin-memory-engine/releases/tag/2026.06.25)
+2. HPが満タンのうちに、DMEのスキャンで型を `2 bytes (Halfword)`、数値の基数を `Decimal`、条件を `Exact value` にします。ゲーム画面の現在HPを入力し、`First scan` を押します。アラインメントは既定のオンのままで構いません。
+3. 森などで被弾し、画面に出た現在HPを入力して `Next scan` を押します。回復後にもその値で `Next scan` を押します。できれば全回復する前の異なる値も使うと、候補が絞れます。値の読み取りだけで検証できるので、DMEの値の編集や固定は使用しません。 [DMEのスキャン実装](https://github.com/aldelaro5/dolphin-memory-engine/blob/2026.06.25/Source/GUI/MemScanner/MemScanWidget.cpp)
 
-```powershell
-python patch/build_patch.py dol PsoV3.dol PsoV3-palette.dol
-python patch/build_patch.py ips PsoV3.dol palette-jp05.ips
-```
+## 2. ポインタ監視で現在HPと最大HPを確かめる
 
-同梱IPSを直接適用する場合も、対象のDOLを同じ方法で照合してください。ISOへの組み込みは上の `iso` コマンドが配置とファイルテーブルの更新まで行います。 [出力DOLのSHA-256と配置の詳細](patch/PROTOCOL.md)
+手元のISOを読み取り、ゲームID `GPOJ8P` とディスクリビジョン `05` を確認しました。ISO内の `PsoV3.dol` は抽出済みの `root/PsoV3.dol` とバイト単位で一致しました。その日本版実行ファイルのHP表示処理は、プレイヤー構造体の `+0x32C` と `+0x2B8` から2バイトずつ読みます。プレイヤー検索処理が参照するスロット表は `0x8050F110` から始まります。オフライン1人プレイでは先頭スロットを使います。 [HP表示処理の読み方](https://github.com/zeroz41/pso-decomp/blob/master/src/pso/ui/window/TWindowStatus.cpp) · [オフライン時のローカルID](https://github.com/zeroz41/pso-decomp/blob/master/src/pso/system/scene/OfflineGameScene.cpp)
 
-## Androidへの導入
+| DMEの監視項目 | `Address` | ポインタの `Level 1` | 型 |
+|---|---|---|---|
+| 現在HP | `8050F110` | `32C` | `2 bytes (Halfword)` |
+| 最大HP | `8050F110` | `2B8` | `2 bytes (Halfword)` |
+| 現在TP | `8050F110` | `32E` | `2 bytes (Halfword)` |
+| 最大TP | `8050F110` | `2BA` | `2 bytes (Halfword)` |
 
-1. EmuLnkの初期設定でストレージへのアクセスを許可し、`Root Folder` に端末の `Documents/EmuLink/` を指定します。ZIPの `profiles` と `themes` をフォルダごとその場所にコピーします。
-2. Dolphin-LNKの `General` で `EmuLink UDP Server` を有効にします。修正済みISOを端末へコピーし、Dolphin-LNKで起動します。パッチ適用前に作ったステートセーブは当時の実行コードも復元します。初回はオフライン1人プレイを選び、通常のゲーム内セーブから開始してください。
-3. EmuLnkの `PSO ステータス` を開き、`Secondary Screen` に選んで `Launch` します。上画面でDolphin-LNKのゲームを操作します。
-4. `Map & Equip` の `持ち物・登録` または空き枠をタップします。`パレット枠` をタップすると、登録済みも含む全10枠が表示されます。枠を選んで対象を登録してください。登録済みの枠は短くタップして実行し、3秒間長押しして解除します。登録画面の `枠を空ける` からも解除できます。
+1. DMEで `Add watch` を押し、表のアドレスと型を入力します。`This is a pointer` にチェックを入れ、`Level 1` に表のオフセットを16進数で入力します。表示を `Decimal` にして、2項目とも追加します。現在HPのポインタが指す最終アドレスは、手順1のスキャン結果と照合できます。 [DMEの監視項目ダイアログ](https://github.com/aldelaro5/dolphin-memory-engine/blob/2026.06.25/Source/GUI/MemWatcher/Dialogs/DlgAddWatchEntry.cpp)
+2. 被弾すると現在HPが下がり、回復すると上がることを確かめます。最大HPはその間一定で、全回復時には両者が一致するはずです。最大HPを変える装備が手元にあれば着脱し、ゲーム内の最大HPと連動することも確認できます。
+3. DolphinでPSOを完全に停止してから、同じISOを起動し直して照合します。監視先が解決するかはキャラクターを選んでゲームに入ってから確認します。
 
-既存ユーザーはプロファイルとテーマを両方上書きし、EmuLnkを再起動してください。Dolphin-LNKはVer.1.1.0のISOを起動してください。
+### 両方の監視項目が `-32550` の場合
 
-## キャラクター別パレットと地図
+PCで起動中のPSOでは、`8050F110` の4バイトは `80DA69A0` でした。先頭の2バイト `80 DA` を符号付き16ビット整数として表示すると `-32550` になります。DMEの各監視項目で `This is a pointer` と `Level 1` を確認し、右側の矢印に最終アドレスが表示されることを確かめます。 [DMEのポインタ解決処理](https://github.com/aldelaro5/dolphin-memory-engine/blob/2026.06.25/Source/MemoryWatch/MemWatchEntry.cpp)
 
-- パレットとお気に入りの武器は、キャラクターのセーブ枠、クラス、名前で区別し、端末のWebViewに保存します。キャラクターを選び直すと自動で切り替わります。旧版の登録がある場合は、登録画面の `旧パレットを引き継ぐ` を押すと、表示中のキャラクターの空き枠にコピーできます。
-- アンドロイドには `トラップ` タブが表示されます。ダメージ、フリーズ、コンフューズを登録できます。パレットには残数が表示されます。テクニックを使えるキャラクターでは、習得済みのテクニックが登録候補です。
-- 黄色の丸が現在地、赤い丸が出現中の敵、青い星が開始地点、赤い星が次のエリアなどへ進むゴール、緑の星がそのフロアに配置されたストーリー用モニュメントです。地点はプレイ中の地形やクエストに応じて更新します。白地図がない地形でも、取得できた座標を足跡と一緒に表示します。
-- ゾンデやラフォイエなどをタップすると、ゲーム標準の照準処理で対象を探します。ゲーム内のアクションパレットへの登録は不要です。範囲と向きはPSOの通常ルールに従います。対象が見つからない場合は発動を見送り、下画面に表示します。
+確認したセッションでは、`80DA69A0 + 32C = 80DA6CCC` が現在HP、`80DA69A0 + 2B8 = 80DA6C58` が最大HPで、どちらも `416` でした。最終アドレスは起動状況によって変わり得るため、監視設定には `8050F110` とオフセットを使います。
 
-## 背景とアイコンを追加する場合
+アドレスの根拠を追う場合、日本版DOLの `0x80270D78` がプレイヤー検索を呼び、検索先 `0x801BA6E8` の処理がスロット表からポインタを取得します。`0x80270DE0` が現在HPのロードで、`0x80270DD0` から呼ばれる `0x80076960` が最大HPのロードです。
 
-背景は `themes/PsoHp/PSO.png` に置きます。アイコンは `themes/PsoHp/icons/` に置き、対応ファイル名は [パレット定義](themes/PsoHp/palette-catalog.js) を参照してください。テクニックは `tech-<名前>.png`、消費アイテムは `item-<名前>.png` の形式です。たとえばフォイエは `tech-foie.png`、モノメイトは `item-monomate.png` です。画像を配布する場合は、配布できる素材を使用してください。
+現在TPは `0x80270E80` で、最大TPは `0x80270E70` から呼ばれる `0x80019370` で読み取られます。ステータス画面は `0x80280968` から主な能力値、`0x80280D60` からLv・経験値・メセタ、`0x80280750` から属性耐性を更新します。テーマのATPは、これらの画面と同じく、プレイヤーのATPと攻撃力の幅に攻撃パラメータの最低ATPを足した値です。 [HP・TPの表示処理](https://github.com/zeroz41/pso-decomp/blob/master/src/pso/ui/window/TWindowStatus.cpp) · [ステータス画面の表示処理](https://github.com/zeroz41/pso-decomp/blob/master/src/pso/ui/window/TWindowSubStatusDisp.cpp)
+
+## 3. Androidにプロファイルとテーマを入れる
+
+1. Androidに Dolphin-LNK と EmuLnk を入れ、EmuLnkの初期設定を済ませます。`Storage Access` を許可し、`Root Folder` で内部共有ストレージの `Documents/EmuLink/` を指定します。EmuLnk v0.5.10 と Dolphin-LNK v2603a-lnk3 を前提にしています。 [Dolphin-LNKのAPK](https://github.com/EmuLnk/dolphin-lnk/releases/tag/v2603a-lnk3) · [EmuLnkのAPK](https://github.com/EmuLnk/emulnk/releases/tag/v0.5.10)
+2. PCで `PSO-HP-Android.zip` を展開します。端末をUSBでつなぎ、端末のUSB設定を「ファイル転送」にすると、Windowsのエクスプローラーで内部共有ストレージを開けます。展開した `profiles` と `themes` の中身を `Documents/EmuLink/` にコピーし、同名のファイルを置き換えます。`themes/PsoHp/maps/` もフォルダごとコピーします。初期設定で別のフォルダを指定した場合は、そちらを使います。試作に使ったISOも、端末内のDolphin-LNKから選べるフォルダへコピーします。 [EmuLnkのファイル配置](https://github.com/EmuLnk/emulnk-repo/wiki/Getting-Started)
+
+   ```text
+   Documents/EmuLink/
+   ├── profiles/
+   │   └── GPOJ05.json
+   └── themes/
+       └── PsoHp/
+           ├── index.html
+           ├── map-atlas.js
+           ├── map.js
+           ├── maps/
+           │   └── 37枚のGIF画像
+           └── theme.json
+   ```
+
+3. 旧版からの更新時は、Androidのアプリ情報でEmuLnkを強制停止してから開き直します。起動時のリポジトリ同期が終わるまで待ちます。Dolphin-LNKでPCと同じISOを起動し、上画面でオフライン1人プレイに入ります。ゲームを動かしたままEmuLnkを開き、`PSO ステータス` のカードを選びます。`Secondary Screen` が `PSO ステータス`、`Primary Screen` が空欄になっていることを確認し、`None (standalone)` の状態で再生ボタン `Launch` を押します。上下が逆なら `Swap` で入れ替えます。権限を求められたら他のアプリの上に表示する権限を許可します。 [EmuLnkの画面選択](https://github.com/EmuLnk/emulnk/blob/v0.5.10/app/src/main/java/com/emulnk/ui/components/PairingBottomSheet.kt)
+4. 初期表示は `同時表示` です。森1に入り、地図画像が切り替わって赤い現在地マーカーが移動に追従することを確認します。`全体` の選択を外すと、現在地周辺を拡大します。上部のボタンで `マップのみ`、`ステータスのみ`、`同時表示` を切り替えられます。
+
+## マップ表示
+
+地図画像は Fujikko の『PSO BB エリアマップ 白地図』からお借りしています。配布ページに画像の利用を認める記載があり、元のGIF 37枚を同梱しています。画像の上に赤い現在地と移動軌跡を重ねます。パイオニア2や公開画像と対応しない地形では、エリア名・座標・足跡を表示します。 [画像提供元](https://www3.big.or.jp/~fujikko/pso/bb/areamap.html)
+
+日本版DOLでは、プレイヤーの `+0x38` がワールド座標、`0x805D66B0` からの3ワードが現在フロア・エリア・地形番号です。抽出済みのGC版レーダー形状と白地図を照合し、`map-atlas.js` で地形と画像、およびゲーム内座標と画像座標の対応を設定しています。配布ページのA・B・CとGC内部の地形順は、照合した結果に沿って対応付けています。 [レーダーの地形選択](https://github.com/zeroz41/pso-decomp/blob/master/src/pso/ui/hud/TRaderMapCore.cpp) · [フロアのリソース一覧](https://github.com/zeroz41/pso-decomp/blob/master/src/pso/map/FloorWaveEvents.cpp)
+
+## ファイルの中身と切り分け
+
+- `GPOJ05.json` はDMEの監視と同じプレイヤーポインタをたどり、HP・TPと能力値を含むメモリをまとめて読みます。Lv・経験値・メセタなどはステータス構造体、攻撃力の加算分は攻撃パラメータから読みます。 `theme.json` はそのプロファイルと下画面を指定し、 `index.html` が `updateData()` で受け取ったバイト列をビッグエンディアンの数値に変換します。 [プロファイル仕様](https://github.com/EmuLnk/emulnk-repo/wiki/Profile-Format) · [テーマAPI](https://github.com/EmuLnk/emulnk-repo/wiki/Theme-API)
+- EmuLnk v0.5.10は起動時の同期で `hashes.json` を上書きします。テーマは `Unknown ROM variant` でも読み取りを続け、Dolphin-LNKから届く起動用DOLのハッシュが `ef763f4d6bd496e803d11b357a7b74e0` と一致したときにHPを表示します。 [EmuLnkの同期処理](https://github.com/EmuLnk/emulnk/blob/v0.5.10/app/src/main/java/com/emulnk/ui/viewmodel/MainViewModel.kt) · [Dolphin-LNKのハッシュ計算](https://github.com/EmuLnk/dolphin-lnk/blob/v2603a-lnk3/Source/Core/Core/EmuLinkServer.cpp)
+- `PSOのメモリに接続できていません` が続く場合は、Dolphin-LNKの `General` で `EmuLink UDP Server` がオンか確認します。設定を変えた場合はゲームを再起動します。 `ISOを照合できません` の場合は、画面に出たハッシュを上の値と比較します。 [Dolphin-LNKの設定画面](https://github.com/EmuLnk/dolphin-lnk/blob/v2603a-lnk3/Source/Android/app/src/main/java/org/dolphinemu/dolphinemu/features/settings/ui/SettingsFragmentPresenter.kt)
+- オフライン1人プレイでパイオニア2に入った状態でもHPが出なければ、下画面の `DISC`、`DOL`、`SLOTS` を確認します。`DISC` はゲームRAM内のディスク情報、`DOL` はスロット表を読む命令、`SLOTS` はスロット0と値の入った他のスロットです。このISOをPCでプレイしたときは `DISC 47504F4A38500005`、`DOL 3C8080515460103A3864F1107C63002E`、`SLOTS 0=0x80DA69A0` でした。SLOTSのアドレスは起動状況によって変わります。
+
+### パイオニア2でHPが一瞬表示されて消える場合
+
+EmuLnk v0.5.10は同期が完了するとHPの読み取りを停止し、ゲーム検出を再開します。表示中のテーマを選び直すと、HPの読み取りも開始されます。 [EmuLnkの同期完了処理](https://github.com/EmuLnk/emulnk/blob/v0.5.10/app/src/main/java/com/emulnk/ui/viewmodel/MainViewModel.kt#L1278-L1291)
+
+1. パイオニア2に入ったまま、HPテーマだけを終了してEmuLnkのホームに戻ります。画面に `Syncing Repository` が残っていたら、完了して表示が消えるまで待ちます。
+2. EmuLnkのプロセスを終了せず、同じ `PSO ステータス` カードから `Secondary Screen` に再度 `Launch` します。Dolphin-LNKのゲーム画面に戻り、数値が持続するか確かめます。
+3. また消えた場合は、上画面でPSOを操作できるか、EmuLnkのホームにPSOのタイトルが出続けるかを確認します。Dolphin-LNKはAndroidでゲーム画面が一時停止されるとエミュレーションも一時停止します。 `プレイヤー1の参照が空です` と表示される場合は、パイオニア2での `DISC`、`DOL`、`SLOTS` を控えます。 [Dolphin-LNKの一時停止処理](https://github.com/EmuLnk/dolphin-lnk/blob/v2603a-lnk3/Source/Android/app/src/main/java/org/dolphinemu/dolphinemu/fragments/EmulationFragment.kt#L97-L114)
+
+v0.4.0のHP・TP・ステータスはAndroid実機で確認済みです。v0.6.0では日本版DOL・抽出データと白地図を照合し、ブラウザの模擬メモリで地図、現在地、表示モードを検証しました。v0.6.0のAndroid実機での確認は未実施です。

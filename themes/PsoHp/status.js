@@ -23,13 +23,15 @@ const locationMap = createPsoMap({
 const viewButtons = document.querySelectorAll('.view-switch button[data-mode]');
 const main = document.querySelector('main');
 const controls = createPsoPalette(readView);
+const utility = createPsoUtility(readView, () => chooseMode('utility'));
 const expandStatus = document.getElementById('expand-status');
 const modeStorageKey = 'pso-hp.display-mode';
 function showDisplay(mode) {
   main.dataset.mode = mode;
-  document.getElementById('map-panel').hidden = mode === 'status';
+  document.getElementById('map-panel').hidden = mode === 'status' || mode === 'utility';
   document.getElementById('stats-panel').hidden = !['both', 'status'].includes(mode);
   document.getElementById('equip-panel').hidden = mode !== 'equip';
+  document.getElementById('utility-panel').hidden = mode !== 'utility';
   expandStatus.textContent = mode === 'status' ? 'マップを表示' : 'ステータスのみ';
   for (const button of viewButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.mode === mode || (mode === 'status' && button.dataset.mode === 'both')));
@@ -38,7 +40,7 @@ function showDisplay(mode) {
 
 try {
   const savedMode = localStorage.getItem(modeStorageKey);
-  showDisplay(['map', 'status', 'both', 'equip'].includes(savedMode) ? savedMode : 'equip');
+  showDisplay(['map', 'status', 'both', 'equip', 'utility'].includes(savedMode) ? savedMode : 'equip');
 } catch {
   // The WebView can disable storage. Mode selection still works for this session.
   showDisplay('equip');
@@ -70,6 +72,7 @@ function renderStats(stats = {}) {
 
 function showWaiting(message, details = '') {
   controls.update();
+  utility.update();
   locationMap.update();
   renderGauge(gauges.hp);
   renderGauge(gauges.tp);
@@ -145,21 +148,38 @@ window.updateData = function (base64Data) {
 
   const values = data.values;
   const slots = readView(values?.player_slots, 48);
-  if (!slots) {
-    showMemoryStatus(values, slots, 'スロット表が未受信です。プロファイルの配置を確認してください');
+  const phase = readView(values?.main_phase, 4);
+  const viewCount = readView(values?.view_count, 4);
+  if (!slots || !phase || !viewCount) {
+    showMemoryStatus(values, slots, 'ゲームモードを取得できません。プロファイルを確認してください');
     return;
   }
-  if (slots.getUint32(0) === 0) {
-    showMemoryStatus(values, slots, 'プレイヤー1の参照が空です');
+
+  const trustedDisc = probeHex(values.disc_header, 8) === expectedDiscHeader
+    && probeHex(values.slot_lookup_code, 16) === expectedSlotLookup;
+  if (!trustedDisc) {
+    showMemoryStatus(values, slots, 'ディスクと実行コードの照合を待っています');
     return;
   }
+
+  // Offline quests also allocate regular player slots to AI companions.
+  const singlePlayer = phase.getUint32(0) === 0x0e && viewCount.getUint32(0) === 1;
+  const player = singlePlayer ? slots.getUint32(0) : 0;
+  const character = controls.update(values.palette_snapshot, player, singlePlayer);
+  const snapshot = utility.update(values, player, character);
+  locationMap.update(values, player, character, snapshot?.rarePoints);
 
   const vitals = readView(values.player_vitals, 0x78);
   const actorStat = offset => vitals?.getInt16(offset - vitalsBase);
   const hp = actorStat(0x32C);
   const maxHp = actorStat(0x2B8);
   if (!vitals || maxHp <= 0 || hp < 0 || hp > maxHp) {
-    showMemoryStatus(values, slots, `HPを取得できません（現在 ${hp ?? '—'} / 最大 ${maxHp ?? '—'}）`);
+    renderGauge(gauges.hp);
+    renderGauge(gauges.tp);
+    renderStats();
+    statusMessage.textContent = slots.getUint32(0) ? 'HPを取得できません' : 'プレイヤー1の読み取りを待っています';
+    statusMessage.hidden = false;
+    diagnostic.hidden = true;
     return;
   }
 
@@ -170,12 +190,6 @@ window.updateData = function (base64Data) {
   const attack = readView(values.attack_atp_min, 2);
   const level = stats ? stats.getInt32(0x18) + 1 : undefined;
 
-  const trustedDisc = probeHex(values.disc_header, 8) === expectedDiscHeader
-    && probeHex(values.slot_lookup_code, 16) === expectedSlotLookup
-    && ![1, 2, 3].some(index => slots.getUint32(index * 4));
-  const player = trustedDisc ? slots.getUint32(0) : 0;
-  const character = controls.update(values.palette_snapshot, player);
-  locationMap.update(values, player, character);
   renderGauge(gauges.hp, hp, maxHp);
   if (validTp) renderGauge(gauges.tp, tp, maxTp);
   else renderGauge(gauges.tp);

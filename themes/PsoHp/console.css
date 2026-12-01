@@ -32,9 +32,9 @@ main .display, main[data-mode="both"] .display {
   min-height: 0;
 }
 
-main:is([data-mode="map"], [data-mode="status"]) .display { grid-template-columns: minmax(0, 1fr); }
+main:is([data-mode="map"], [data-mode="status"], [data-mode="utility"]) .display { grid-template-columns: minmax(0, 1fr); }
 
-#stats-panel, #map-panel, #equip-panel {
+#stats-panel, #map-panel, #equip-panel, #utility-panel {
   min-width: 0;
   min-height: 0;
   padding: clamp(5px, 1vw, 15px);
@@ -154,8 +154,8 @@ main :is(button, select) { color: var(--cream); }
 
 main .view-switch {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(4px, 3.5vw, 51px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(4px, 2vw, 28px);
   margin: 0;
 }
 
@@ -170,7 +170,7 @@ main .view-switch button {
   color: var(--cream);
   white-space: nowrap;
   font-family: 'Agency FB', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
-  font-size: clamp(11px, 3.35vw, 51px);
+  font-size: clamp(10px, 2.65vw, 42px);
   font-stretch: condensed;
   font-weight: 750;
   text-shadow: 1px 2px var(--shadow);
@@ -283,6 +283,84 @@ main #diagnostic { right: var(--page-padding); bottom: 1px; font-size: .6rem; }
 .editor-entry { display: flex; align-items: center; gap: .4em; min-width: 0; }
 .editor-entry img { flex: none; width: 1.7em; height: 1.7em; object-fit: contain; }
 .editor-row span { overflow-wrap: anywhere; }
+#hunt-map-status {
+  min-width: 0;
+  max-width: 100%;
+  padding: .26em .7em;
+  border: 1px solid #e2ba56;
+  border-radius: 999px;
+  color: #ffdf92;
+  background: #092538;
+  font-size: clamp(10px, 1.55vw, 18px);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-legend img { height: 1.25em; width: auto; vertical-align: middle; }
+#utility-panel:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(8px, 2vw, 25px);
+  background: rgba(4, 32, 51, .94);
+  font-size: clamp(11px, 1.65vw, 18px);
+}
+.utility-drops, .utility-character { min-width: 0; min-height: 0; overflow: auto; }
+.utility-character { border-left: 1px solid #4c7183; padding-left: clamp(8px, 2vw, 25px); }
+#utility-panel h2 { font-size: 1.2em; margin: 0; color: #fff0d2; }
+#utility-panel :is(p, dl) { margin: .45em 0; }
+.utility-drops > header, .drop-tools, .hunt-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; }
+.utility-drops > header { justify-content: space-between; }
+#drop-source { color: #a5c8d7; }
+.drop-tools { margin: .5em 0; }
+#drop-search {
+  flex: 1;
+  min-width: 7em;
+  max-width: 100%;
+  padding: .35em .55em;
+  font: inherit;
+  color: var(--cream);
+  border: 1px solid #82b7c9;
+  border-radius: .3em;
+  background: #061f31;
+}
+#drop-conditions { min-height: 1.7em; cursor: pointer; }
+#drop-filter-buttons { display: grid; gap: .35em; padding: .2em 0; }
+.drop-filter-group { display: flex; flex-wrap: wrap; gap: .25em; }
+#utility-panel button:not(.drop-row) {
+  border: 1px solid #5d8da5;
+  border-radius: .35em;
+  min-height: 27px;
+  background: #07344e;
+  padding: .25em .5em;
+  font: inherit;
+}
+#utility-panel button[aria-pressed="true"] { border-color: #ffdf92; background: #134a62; }
+#drop-hint { color: #a5c8d7; }
+#drop-rows { display: grid; gap: .28em; }
+.drop-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .18em .7em;
+  padding: .36em .55em;
+  border: 1px solid #3f687c;
+  border-radius: .35em;
+  background: #0b2f45;
+  font: inherit;
+  text-align: left;
+}
+.drop-row strong, .drop-row :nth-child(2) { grid-column: 1; overflow-wrap: anywhere; }
+.drop-row :nth-child(2) { color: #a5c8d7; font-size: .88em; }
+.drop-rate { grid-column: 2; grid-row: 1 / span 2; color: #ffdf92; font-variant-numeric: tabular-nums; }
+.drop-row:disabled { opacity: .85; }
+#utility-hunt { display: block; margin: .5em 0; color: #ffdf92; overflow-wrap: anywhere; }
+.hunt-controls { margin-bottom: .75em; }
+#mat-counts, #utility-inventory { display: grid; gap: .18em; }
+#mat-counts div, #utility-inventory div { display: flex; justify-content: space-between; gap: .25em; }
+#mat-counts dd, #utility-inventory dd { margin: 0; font-variant-numeric: tabular-nums; }
+#utility-inventory { border-top: 1px solid #4c7183; padding-top: .4em; }
 [hidden] { display: none !important; }
 
 @media (max-width: 520px) {

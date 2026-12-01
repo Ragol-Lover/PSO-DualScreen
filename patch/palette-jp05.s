@@ -3,9 +3,10 @@
     b entry
     b cursor_hook
     b arena_floor
+    b enemy_drop_hook
 arena_floor:
     lis 4, 0x805f
-    ori 4, 4, 0x7000
+    ori 4, 4, 0x8000
     cmplw 3, 4
     bge set_arena
     mr 3, 4
@@ -366,6 +367,7 @@ end_name:
     b copy_item
 
 finish_snapshot:
+    bl publish_utility
     stw 25, 0x9dc(28)
     sync
     stw 25, 4(28)
@@ -380,6 +382,9 @@ deactivate:
     stw 0, 24(28)
     stw 0, 0x1000(28)
     stw 0, 0x1f80(28)
+    stw 0, 0x2000(28)
+    stw 0, 0x23a0(28)
+    stw 0, 0x2400(28)
     lwz 3, 0(27)
     stw 3, 16(28)
     li 0, 3
@@ -586,4 +591,199 @@ map_finish:
     stw 25, 0xf80(12)
     sync
     stw 25, 0(12)
+    blr
+
+# The game reaches this call once per eligible enemy, after consuming its drop
+# ID and before the random roll. The original routine still receives r3-r5.
+enemy_drop_hook:
+    cmplwi 3, 0x64
+    bgt enemy_drop_continue
+    lis 6, 0x8050
+    lwz 6, -0x17e0(6) # Current scene must be offline.
+    cmpwi 6, 0xe
+    bne enemy_drop_continue
+    lis 6, 0x805d
+    lwz 6, 0x3bb0(6)
+    cmpwi 6, 1
+    bne enemy_drop_continue
+    stwu 1, -0x10(1)
+    mflr 0
+    stw 0, 0x14(1)
+    bl hunt_context
+    cmpwi 8, 0
+    beq enemy_drop_return
+    slwi 6, 3, 2
+    addi 7, 12, 0x410
+    lwzx 11, 7, 6
+    addi 11, 11, 1
+    stwx 11, 7, 6
+enemy_drop_return:
+    lwz 0, 0x14(1)
+    mtlr 0
+    addi 1, 1, 0x10
+enemy_drop_continue:
+    lis 12, 0x8011
+    ori 12, 12, 0xc38c
+    mtctr 12
+    bctr
+
+# Shared context for the death event and successive post-frame snapshots.
+# Keeps r3-r5 intact. r8 is the player (zero if invalid), r12 is the base.
+hunt_context:
+    lis 12, 0x805f
+    ori 12, 12, 0x7000
+    lis 8, 0x8051
+    lwz 8, -0xef0(8)
+    cmpwi 8, 0
+    beqlr
+    lwz 9, -0x45b0(13) # Episode.
+    lwz 10, -0x50c0(13) # Difficulty.
+    lwz 11, -0x519c(13) # Section ID used to load the item tables.
+    cmplwi 9, 1
+    bgt hunt_invalid
+    cmplwi 10, 3
+    bgt hunt_invalid
+    cmplwi 11, 9
+    bgt hunt_invalid
+    slwi 9, 9, 16
+    slwi 10, 10, 8
+    or 9, 9, 10
+    or 9, 9, 11
+    lwz 7, 0x400(12)
+    cmpwi 7, 0
+    beq hunt_reset
+    lwz 7, 0x404(12)
+    cmpw 7, 8
+    bne hunt_reset
+    lwz 7, 0x408(12)
+    cmpw 7, 9
+    beqlr
+hunt_reset:
+    mftb 7
+    ori 7, 7, 1
+    stw 7, 0x400(12)
+    stw 8, 0x404(12)
+    stw 9, 0x408(12)
+    addi 6, 12, 0x410
+    li 7, 0x65
+    mtctr 7
+    li 0, 0
+hunt_clear:
+    stw 0, 0(6)
+    addi 6, 6, 4
+    bdnz hunt_clear
+    blr
+hunt_invalid:
+    li 8, 0
+    blr
+
+publish_utility:
+    stwu 1, -0x50(1)
+    mflr 0
+    stw 0, 0x54(1)
+    stmw 20, 0x10(1)
+    bl hunt_context
+    mr 23, 12
+    li 0, 0
+    stw 0, 0(23)
+    stw 0, 0x3a0(23)
+    sync
+    cmpw 8, 31
+    bne utility_return
+    stw 31, 4(23)
+    lwz 0, 0x400(23)
+    stw 0, 8(23)
+    lwz 0, 0x408(23)
+    stw 0, 12(23)
+    lwz 24, -0x4650(13)
+    stw 24, 16(23)
+    lwz 0, -0x464c(13)
+    stw 0, 40(23)
+    lwz 0, -0x4648(13)
+    stw 0, 44(23)
+    stw 29, 20(23)
+    lwz 0, 0x378(31) # Power, Mind, Evade, Def (each byte is a count).
+    stw 0, 24(23)
+    lbz 0, 0x37c(31) # Luck.
+    stb 0, 28(23)
+    lwz 3, -0x5270(13)
+    lis 12, 0x8010
+    ori 12, 12, 0x124c # HP bonus excluding equipment, two points per material.
+    mtctr 12
+    bctrl
+    sth 3, 30(23)
+    lwz 3, -0x5270(13)
+    lis 12, 0x8010
+    ori 12, 12, 0x11cc # TP bonus excluding equipment.
+    mtctr 12
+    bctrl
+    sth 3, 32(23)
+    lbz 0, 0x88d(31)
+    stb 0, 34(23)
+    li 20, 0
+    stw 20, 36(23)
+
+    addi 6, 23, 0x410
+    addi 7, 23, 0x40
+    li 0, 0x65
+    mtctr 0
+utility_copy_counts:
+    lwz 0, 0(6)
+    stw 0, 0(7)
+    addi 6, 6, 4
+    addi 7, 7, 4
+    bdnz utility_copy_counts
+
+    cmplwi 24, 17
+    bgt utility_finish
+    lwz 0, -0x4514(13) # Avoid publishing positions while the floor loads.
+    cmpw 24, 0
+    bne utility_finish
+    lwz 6, -0x51f0(13) # floor_item_counts_by_floor.
+    lwz 7, -0x51f4(13) # floor_item_row_table.
+    cmpwi 6, 0
+    beq utility_finish
+    cmpwi 7, 0
+    beq utility_finish
+    slwi 24, 24, 2
+    lwzx 22, 6, 24
+    lwzx 21, 7, 24
+    cmplwi 22, 192
+    bgt utility_finish
+    cmpwi 21, 0
+    beq utility_finish
+    addi 24, 23, 0x200
+utility_rare_loop:
+    cmpwi 22, 0
+    beq utility_rare_done
+    addi 3, 21, 0x10
+    lis 12, 0x8010
+    ori 12, 12, 0xdf58 # Same rarity test as the game's red drop-box model.
+    mtctr 12
+    bctrl
+    cmpwi 3, 0
+    beq utility_rare_next
+    lwz 0, 4(21)
+    stw 0, 0(24)
+    lwz 0, 8(21)
+    stw 0, 4(24)
+    addi 24, 24, 8
+    addi 20, 20, 1
+    cmpwi 20, 50
+    beq utility_rare_done
+utility_rare_next:
+    addi 21, 21, 0x24
+    addi 22, 22, -1
+    b utility_rare_loop
+utility_rare_done:
+    stw 20, 36(23)
+utility_finish:
+    stw 25, 0x3a0(23)
+    sync
+    stw 25, 0(23)
+utility_return:
+    lmw 20, 0x10(1)
+    lwz 0, 0x54(1)
+    mtlr 0
+    addi 1, 1, 0x50
     blr

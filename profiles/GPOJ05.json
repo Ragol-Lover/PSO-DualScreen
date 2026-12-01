@@ -29,6 +29,22 @@
       "addresses": { "GPOJ8P": "0x801BA714" }
     },
     {
+      "id": "main_phase",
+      "description": "Current JP05 game scene (0x0E is offline play)",
+      "type": "bytes",
+      "size": 4,
+      "stable": true,
+      "addresses": { "GPOJ8P": "0x804FE820" }
+    },
+    {
+      "id": "view_count",
+      "description": "JP05 camera view selector (1 is single view)",
+      "type": "bytes",
+      "size": 4,
+      "stable": true,
+      "addresses": { "GPOJ8P": "0x805D3BB0" }
+    },
+    {
       "id": "player_vitals",
       "description": "Player 1 HP, TP, combat stats and resistances (0x2B8 through 0x32F)",
       "type": "bytes",
@@ -87,6 +103,14 @@
       "size": 3972,
       "stable": true,
       "addresses": { "GPOJ8P": "0x805F6000" }
+    },
+    {
+      "id": "utility_snapshot",
+      "description": "JP05 offline material usage, rare floor items, and eligible enemy defeats",
+      "type": "bytes",
+      "size": 936,
+      "stable": true,
+      "addresses": { "GPOJ8P": "0x805F7000" }
     }
   ]
 }

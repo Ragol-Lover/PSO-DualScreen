@@ -5,14 +5,14 @@
   "targetConsole": "GCN",
   "screenTarget": "secondary",
   "uses": [
-    "player_slots", "disc_header", "slot_lookup_code",
+    "player_slots", "disc_header", "slot_lookup_code", "main_phase", "view_count",
     "player_vitals", "player_stats", "attack_atp_min",
-    "player_position", "floor_state", "palette_snapshot", "map_snapshot"
+    "player_position", "floor_state", "palette_snapshot", "map_snapshot", "utility_snapshot"
   ],
   "meta": {
     "name": "PSO ステータス",
     "author": "PSO HP project",
-    "version": "1.1.0",
-    "description": "敵と目的地の地図、ステータス、キャラクター別の武器とパレット。操作には日本版Plus 1.05用Ver.1.1.0パッチが必要です。"
+    "version": "1.2.0",
+    "description": "地図、ステータス、パレットとUtility。赤箱・討伐数・マテリアルは日本版Plus 1.05用Ver.1.2.0パッチで有効になります。"
   }
 }

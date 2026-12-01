@@ -7,6 +7,8 @@ const psoAreaNames = [
 ];
 
 const psoMapColors = { player: '#ffd05a', enemy: '#ff454a', 1: '#57afff', 2: '#ff454a', 3: '#5bed90' };
+const psoRedBox = new Image();
+psoRedBox.src = 'red-box.png';
 
 function readPsoMapOverlay(data, player, floor, area, terrain) {
   const mark = data?.getUint32(0);
@@ -59,6 +61,17 @@ function drawPsoTrack(context, position, trail, toScreen, color, markers = []) {
 
   for (const marker of markers) {
     const { x, y } = toScreen(marker);
+    if (marker.kind === 'rare') {
+      if (psoRedBox.naturalWidth) {
+        const width = 23;
+        const height = width * psoRedBox.naturalHeight / psoRedBox.naturalWidth;
+        context.drawImage(psoRedBox, x - width / 2, y - height / 2, width, height);
+      } else {
+        context.fillStyle = '#ff454a';
+        context.fillRect(x - 5, y - 5, 10, 10);
+      }
+      continue;
+    }
     context.beginPath();
     if (marker.kind === 'enemy') context.arc(x, y, 3.4, 0, 2 * Math.PI);
     else {
@@ -177,6 +190,7 @@ function createPsoMap({ canvas, areaLabel, coordinates, message, legend, modeBut
   let pendingImage = null;
   let overview = true;
   let drawPending = false;
+  const rareLegend = document.getElementById('map-rare-legend');
 
   function redraw() {
     if (drawPending) return;
@@ -196,6 +210,7 @@ function createPsoMap({ canvas, areaLabel, coordinates, message, legend, modeBut
       message.textContent = '白地図の範囲外 · 地図提供 Fujikko';
     } else message.textContent = '地図提供 Fujikko';
     legend.hidden = !position || !markers;
+    rareLegend.hidden = !markers?.some(marker => marker.kind === 'rare');
     modeButton.disabled = !position || (!image && !markers?.length);
   }
 
@@ -231,7 +246,9 @@ function createPsoMap({ canvas, areaLabel, coordinates, message, legend, modeBut
   });
   new ResizeObserver(redraw).observe(canvas);
 
-  function update(values, player, character) {
+  psoRedBox.addEventListener('load', redraw);
+
+  function update(values, player, character, rarePoints = []) {
     const pose = readView(values?.player_position, 12);
     const floor = readView(values?.floor_state, 12);
     const x = pose?.getFloat32(0);
@@ -267,6 +284,7 @@ function createPsoMap({ canvas, areaLabel, coordinates, message, legend, modeBut
 
     position = { x, z };
     markers = readPsoMapOverlay(readView(values?.map_snapshot, 0xf84), player, floorIndex, area, terrain);
+    if (rarePoints.length) markers = [...(markers || []), ...rarePoints];
     selectImage(psoMapAtlas[mapKey]);
     areaLabel.textContent = psoAreaNames[area];
     coordinates.textContent = `X ${Math.round(x)} · Z ${Math.round(z)}`;

@@ -183,7 +183,6 @@ function createPsoPalette(readView) {
   function act(index) {
     const entry = palette[index];
     if (!entry) {
-      if (!character) return notify('キャラクターの接続を待っています');
       openEditor(index, 'item');
       return;
     }
@@ -201,7 +200,7 @@ function createPsoPalette(readView) {
   }
 
   function clearPaletteSlot(index) {
-    if (!palette[index]) return;
+    if (!live() || !palette[index]) return;
     palette[index] = null;
     notify(`${keyName(index)}枠を解除しました`);
     save();
@@ -444,6 +443,7 @@ function createPsoPalette(readView) {
   }
 
   function openEditor(index, tab) {
+    if (!live()) return notify('キャラクターの接続を待っています');
     selectedTab = tab;
     editorIndex = index;
     showSlotPicker(false);
@@ -490,12 +490,19 @@ function createPsoPalette(readView) {
     act((Number(event.key) + 9) % 10);
   });
 
-  function update(encoded, expectedPlayer) {
+  function pause() {
+    snapshot = null;
+    pending = null;
+    stopSlotPress();
+    if (editor.open) editor.close();
+  }
+
+  function update(encoded, expectedPlayer, singlePlayer = false) {
     if (!expectedPlayer) {
-      const disconnected = Boolean(pending);
-      snapshot = null;
-      setCharacter(null);
-      if (disconnected) notify('接続が切れました。ゲーム内の結果を確認してください');
+      const wasPending = Boolean(pending);
+      if (!singlePlayer) setCharacter(null);
+      pause();
+      if (wasPending) notify('接続が切れました。ゲーム内の結果を確認してください');
     } else {
       const next = unpack(encoded);
       if (next?.player === expectedPlayer) {
@@ -511,8 +518,7 @@ function createPsoPalette(readView) {
           pending = null;
         }
       } else if (snapshot?.player !== expectedPlayer) {
-        snapshot = null;
-        setCharacter(null);
+        pause();
       }
     }
     render();

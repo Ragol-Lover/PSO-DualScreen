@@ -24,18 +24,24 @@ PATCHED_DOL_SHA1S = {
     "d6cb0b589cb26ceccb8a2839349c5b9f102bd711",
     "a71979c5fd489bfad9f3978e856063120d36cb01",
     "28d09ccf556806100b3ef4585e792a2fe4fc2622",
+    "3b5577c2fecb1ac009eeb49d85623e2508520aa9",
+    "a78c41ea906575579bb989f08244d7714a325161",
 }
 BOOT_DOL_MD5 = "ef763f4d6bd496e803d11b357a7b74e0"
 ORIGINAL_RELOCATION_OFFSET = 0x0A102800
 CODE_ADDRESS = 0x805F4000
 DATA_ADDRESS = 0x805F5000
 DATA_SIZE = 0xF20
-ARENA_FLOOR = 0x805F7000
+UTILITY_ADDRESS = 0x805F7000
+UTILITY_SIZE = 0x600
+ARENA_FLOOR = 0x805F8000
+DOL_PATCH_SLOTS = (2, 15, 16)
 HOOKS = (
     (0x801A3734, 0x80229C50, CODE_ADDRESS),
     (0x8013B140, 0x8013C914, CODE_ADDRESS + 4),
     (0x8036F8F0, 0x803709A8, CODE_ADDRESS + 8),
     (0x8036F92C, 0x803709A8, CODE_ADDRESS + 8),
+    (0x8011ABF8, 0x8011C38C, CODE_ADDRESS + 12),
 )
 
 
@@ -65,7 +71,7 @@ def identify_dol(dol):
 
 
 def build(dol):
-    identify_dol(dol)
+    checksum = identify_dol(dol)
 
     sections = list(zip(*(struct.unpack_from(">18I", dol, base) for base in (0, 0x48, 0x90))))
     for _, addr, size in sections:
@@ -81,7 +87,10 @@ def build(dol):
         raise ValueError("the assembled patch does not fit in the reserved section")
 
     patched = bytearray(dol)
-    for slot, address, content in ((2, CODE_ADDRESS, code), (15, DATA_ADDRESS, bytes(DATA_SIZE))):
+    utility = bytearray(UTILITY_SIZE)
+    struct.pack_into(">I", utility, 0x3A4, 1 if checksum == ORIGINAL_DOL_SHA1 else 2)
+    payloads = ((CODE_ADDRESS, code), (DATA_ADDRESS, bytes(DATA_SIZE)), (UTILITY_ADDRESS, utility))
+    for slot, (address, content) in zip(DOL_PATCH_SLOTS, payloads):
         if any(sections[slot]):
             raise ValueError(f"DOL section {slot} is occupied")
         aligned_offset = align(len(patched), 32)
@@ -100,7 +109,7 @@ def build(dol):
 
 def write_ips(source, patched, out):
     sections = list(zip(*(struct.unpack_from(">18I", source, base) for base in (0, 0x48, 0x90))))
-    records = [(base + slot * 4, 4) for base in (0, 0x48, 0x90) for slot in (2, 15)]
+    records = [(base + slot * 4, 4) for base in (0, 0x48, 0x90) for slot in DOL_PATCH_SLOTS]
     records.extend((text_offset(sections, address), 4) for address, _, _ in HOOKS)
     records.append((len(source), len(patched) - len(source)))
     data = bytearray(b"PATCH")

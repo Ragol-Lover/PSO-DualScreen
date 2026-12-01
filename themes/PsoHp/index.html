@@ -18,13 +18,15 @@
           <span id="map-coordinates"></span>
           <button type="button" id="map-overview" aria-pressed="true" aria-controls="map-canvas" disabled>全体</button>
         </div>
-          <canvas id="map-canvas" role="img" aria-label="現在地、敵、開始地点、ゴール、モニュメントの地図"></canvas>
+          <button id="hunt-map-status" type="button" hidden aria-label="周回対象と討伐数"></button>
+          <canvas id="map-canvas" role="img" aria-label="現在地、敵、地点、拾っていないレアの地図"></canvas>
           <div id="map-legend" class="map-legend" hidden aria-label="地図の凡例">
             <span><b class="map-self">●</b> 現在地</span>
             <span><b class="map-enemy">●</b> 敵</span>
             <span><b class="map-start">★</b> 開始</span>
             <span><b class="map-goal">★</b> ゴール</span>
             <span><b class="map-monument">★</b> モニュメント</span>
+            <span id="map-rare-legend" hidden><img src="red-box.png" alt=""> 未回収レア</span>
           </div>
         <p id="map-message">現在地のデータを待っています</p>
       </section>
@@ -74,11 +76,50 @@
         <div id="weapon-favorites" class="weapon-list"></div>
         <p id="inventory-status">操作パッチの接続を待っています</p>
       </section>
+      <section id="utility-panel" aria-label="Utility" hidden>
+        <section class="utility-drops" aria-labelledby="drops-title">
+          <header><h2 id="drops-title">レアドロップ</h2><span id="drop-source"></span></header>
+          <div class="drop-tools">
+            <input type="search" id="drop-search" placeholder="アイテム・エネミー・場所で検索" aria-label="ドロップを検索">
+            <label><input type="checkbox" id="drop-local" checked> 現在地</label>
+          </div>
+          <details id="drop-filters">
+            <summary id="drop-conditions"></summary>
+            <div id="drop-filter-buttons"></div>
+          </details>
+          <p id="drop-hint" aria-live="polite"></p>
+          <div id="drop-rows"></div>
+        </section>
+        <section class="utility-character" aria-label="育成と周回">
+          <h2>周回</h2>
+          <output id="utility-hunt">ドロップ表のアイテムをタップして討伐対象を設定</output>
+          <div class="hunt-controls">
+            <button type="button" id="hunt-reset" hidden>0から数え直す</button>
+            <button type="button" id="hunt-clear" hidden>追跡を解除</button>
+          </div>
+          <h2>マテリアル</h2>
+          <p id="mat-summary">使用数を取得待ち</p>
+          <dl id="mat-counts">
+            <div><dt>パワー</dt><dd>—</dd></div>
+            <div><dt>マインド</dt><dd>—</dd></div>
+            <div><dt>イベイド</dt><dd>—</dd></div>
+            <div><dt>ディフェンス</dt><dd>—</dd></div>
+            <div><dt>ラック</dt><dd>—</dd></div>
+            <div><dt>HP</dt><dd>—</dd></div>
+            <div><dt>TP</dt><dd>—</dd></div>
+          </dl>
+          <dl id="utility-inventory">
+            <div><dt>持ち物の空き</dt><dd id="utility-space">—</dd></div>
+            <div><dt>このフロアの赤箱</dt><dd id="utility-rares">—</dd></div>
+          </dl>
+        </section>
+      </section>
     </div>
     <nav class="view-switch" aria-label="下画面の表示">
       <button type="button" data-mode="both" aria-controls="map-panel stats-panel" aria-pressed="false">Map &amp; Status</button>
       <button type="button" data-mode="equip" aria-controls="map-panel equip-panel" aria-pressed="true">Map &amp; Equip</button>
       <button type="button" data-mode="map" aria-controls="map-panel" aria-pressed="false">Map Only</button>
+      <button type="button" data-mode="utility" aria-controls="utility-panel" aria-pressed="false">Utility</button>
     </nav>
     <p id="status" role="status">EmuLnkからのデータを待っています</p>
     <p id="diagnostic" hidden></p>
@@ -110,6 +151,8 @@
   <script src="map.js"></script>
   <script src="palette-catalog.js"></script>
   <script src="palette.js"></script>
+  <script src="drop-catalog.js"></script>
+  <script src="utility.js"></script>
   <script src="status.js"></script>
 </body>
 </html>
