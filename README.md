@@ -7,6 +7,9 @@
 
 PSO-DualScreen works with **Dolphin-LNK** and **EmuLnk** to show useful game information and controls on a secondary screen while you play.
 
+![PSO-DualScreen animated demo](PSO-DualScreen.gif)
+
+
 ### Features
 
 - Area map, player position, and map navigation
