@@ -26,7 +26,7 @@ PSO-DualScreen works with **Dolphin-LNK** and **EmuLnk** to show useful game inf
 
 The repository documents multiple versions. For **v1.2.0**, patch generation and browser-based/memory-simulation checks are documented; Android device verification is still pending. Check [RELEASE.md](RELEASE.md) for the exact supported configurations and current test status before installing.
 
-[Installation guide and technical details](RELEASE.md) · [Releases](https://github.com/Ragol-Lover/PSO-DualScreen/releases)
+[Installation guide and technical details](RELEASE.md)
 
 ---
 
