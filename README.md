@@ -1,5 +1,50 @@
 # PSOのマップ・ステータス・パレットをEmuLnkに表示する
 
+<!-- discovery-overview:start -->
+# PSO-DualScreen
+
+**A second-screen companion for Phantasy Star Online Episode I & II Plus (GameCube) on Android.**
+
+PSO-DualScreen works with **Dolphin-LNK** and **EmuLnk** to show useful game information and controls on a secondary screen while you play.
+
+### Features
+
+- Area map, player position, and map navigation
+- HP, TP, character level, experience, Meseta, attributes, and resistances
+- Favorite weapons and a customizable 10-slot action palette
+- Item use, weapon switching, learned techniques, and Android traps
+- Rare-drop lookup, material usage tracking, and uncollected red-box display
+
+### Requirements
+
+- An Android device
+- [Dolphin-LNK](https://github.com/EmuLnk/dolphin-lnk)
+- [EmuLnk](https://github.com/EmuLnk/emulnk)
+- A compatible Japanese GameCube copy of **Phantasy Star Online Episode I & II Plus** (the game/ISO is not included)
+
+### Compatibility note
+
+The repository documents multiple versions. For **v1.2.0**, patch generation and browser-based/memory-simulation checks are documented; Android device verification is still pending. Check [RELEASE.md](RELEASE.md) for the exact supported configurations and current test status before installing.
+
+[Installation guide and technical details](RELEASE.md) · [Releases](https://github.com/Ragol-Lover/PSO-DualScreen/releases)
+
+---
+
+### 日本語
+
+GameCube版『ファンタシースターオンライン エピソード1＆2 Plus』（日本版）を、Android版Dolphin-LNKでプレイする際のセカンドスクリーン補助ツールです。EmuLnkを使用して、マップ・現在地・HP/TP・キャラクターステータス・武器のお気に入り・10枠のアクションパレットなどを別画面に表示します。
+
+**必要なもの:** Android端末、Dolphin-LNK、EmuLnk、対応するGC日本版PSO Plusのゲームデータ（ゲーム本体・ISOは同梱していません）。
+
+**Ver.1.2.0の注意:** パッチ生成とブラウザ上の模擬メモリ検証は行っていますが、Ver.1.2.0のAndroid実機確認は未完了です。対応構成と検証状況を [RELEASE.md](RELEASE.md) で確認してください。
+
+[導入・再ビルド手順](RELEASE.md)
+
+---
+
+<!-- discovery-overview:end -->
+
+
 ## Ver.1.2.0 をAndroidで使う
 
 対応するVer.1.2.0のISOをDolphin-LNKで起動し、`PSO-HP-Android-v1.2.0.zip` の `profiles` と `themes` を端末に入れます。**Utility** でドロップ検索、討伐対象の設定、マテリアル使用数、持ち物の空き枠を確認できます。地面のレアは地図上に赤箱画像で表示されます。 [使い方・導入・再ビルド手順](RELEASE.md)
